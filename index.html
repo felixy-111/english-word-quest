@@ -346,6 +346,8 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 .uname{font-size:24px; font-weight:900; color:var(--ink); margin-bottom:16px;}
 .ugear{font-size:15px; font-weight:800; color:#6a5a2a; margin:-8px 0 16px; line-height:1.5;}
 .ugear:empty{display:none;}
+.ufold summary{cursor:pointer; list-style:none;} .ufold summary::-webkit-details-marker{display:none;}
+.ufold summary::before{content:"▶ "; font-size:11px;} .ufold[open] summary::before{content:"▼ ";}
 .wtabs{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px;}
 .wtab{border:2px solid var(--panelline); background:#fffdf0; border-radius:8px; padding:5px 9px; font-weight:800; font-size:13px; cursor:pointer;}
 .wtab.on{background:var(--gold); border-color:#c9a400;}
@@ -626,7 +628,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v26｜2026.12.03 衣櫃：等級造型拆成裝備自己搭、Lv61 起送兌換券、Lv80 後繼續升級";
+const APP_VER = "v27｜2026.12.03 我的進度：衣櫃／商店移到最上方、各單元可收合";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -2103,16 +2105,16 @@ function viewStats(){
   crumb("我的進度");
   elView.innerHTML=`<div class="card block">
     <div class="q-prompt">📊 我的進度</div>
+    <div class="navrow">
+      <button class="btn btn-grass" id="goWard">👕 衣櫃</button>
+      <button class="btn btn-gold" id="goShop">🛒 商店（${store.coins}💰）</button></div>
     <div class="statline">Lv.${li.lv} ${esc(li.name)} ‧ ${store.xp} XP ‧ ${store.coins}💰</div>
     <div class="statline">🔥 連續 ${store.streak} 天（最長 ${store.maxStreak}）‧ 累積 ${store.daysCount} 天</div>
     <div class="statline">學過 ${learnedCount()}／${totalWords()} 字 ‧ 💎精通 ${masteredCount()} ‧ 答對率 ${acc}%</div>
-    <div class="field full"><div class="lab">📚 各單元</div>${units}</div>
+    <details class="field full ufold"><summary class="lab">📚 各單元（${allUnits().length} 個，點這裡打開／收起）</summary>${units}</details>
     <div class="field full"><div class="lab">📦 單字寶箱（錯過的字，點可唸音）</div><div class="chips">${weakHTML}</div></div>
     <div class="field full"><div class="lab">🏅 成就</div>${achv}</div>
     <div class="navrow" style="margin-top:14px">
-      <button class="btn btn-grass" id="goWard">👕 衣櫃</button>
-      <button class="btn btn-gold" id="goShop">🛒 商店（${store.coins}💰）</button></div>
-    <div class="navrow">
       <button class="btn btn-wood" id="teach">👩‍🏫 老師：加單字</button></div>
     <div class="navrow"><button class="btn btn-stone" id="home">🏠 回首頁</button>
       <button class="btn btn-red" id="reset">清除全部紀錄</button></div>
