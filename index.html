@@ -344,6 +344,14 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 .uanimal svg{width:120px; height:auto; animation:none;}
 @keyframes ubounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
 .uname{font-size:24px; font-weight:900; color:var(--ink); margin-bottom:16px;}
+.ugear{font-size:15px; font-weight:800; color:#6a5a2a; margin:-8px 0 16px; line-height:1.5;}
+.ugear:empty{display:none;}
+.wtabs{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px;}
+.wtab{border:2px solid var(--panelline); background:#fffdf0; border-radius:8px; padding:5px 9px; font-weight:800; font-size:13px; cursor:pointer;}
+.wtab.on{background:var(--gold); border-color:#c9a400;}
+.gcell.lock{filter:grayscale(1); opacity:.45; cursor:default;}
+.gcell.on{border-color:#3aa35a; box-shadow:0 0 0 3px rgba(58,163,90,.45);}
+.setcell .gpic{height:auto;}
 .confetti{position:fixed; top:-20px; width:12px; height:12px; z-index:401; pointer-events:none; animation:confall linear forwards;}
 @keyframes confall{0%{transform:translateY(-20px) rotate(0); opacity:1;} 100%{transform:translateY(106vh) rotate(720deg); opacity:.9;}}
 /* ── 合成閃亮版：金光包裝＋星星閃爍（不重畫像素，套在既有 SVG 外） ── */
@@ -598,6 +606,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
   <div class="utitle" id="unlockTitle">🎉 解鎖！</div>
   <div class="uanimal" id="unlockAnimal"></div>
   <div class="uname" id="unlockName"></div>
+  <div class="ugear" id="unlockGear"></div>
   <button class="btn btn-gold" id="unlockClose">太棒了！</button>
 </div></div>
 <div class="wrap">
@@ -617,7 +626,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v25｜2026.12.03 修 Lv61 以後角色造型倒退";
+const APP_VER = "v26｜2026.12.03 衣櫃：等級造型拆成裝備自己搭、Lv61 起送兌換券、Lv80 後繼續升級";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -995,12 +1004,35 @@ const LEVEL_NAMES=["單字見習生","單字學徒","單字小高手","單字達
   "屠龍見習","龍鱗騎士","烈龍騎士","龍王騎士","傳說龍騎",
   "幼龍之神","金鱗龍神","雙翼龍神","王冠龍神","單字龍神"];
 const LEVELS=LEVEL_NAMES.map((name,i)=>({xp:i*50,name}));
-function levelInfo(){ let i=0; for(let k=0;k<LEVELS.length;k++) if(store.xp>=LEVELS[k].xp) i=k;
-  const cur=LEVELS[i], nx=LEVELS[i+1]; return {lv:i+1,name:cur.name,base:cur.xp,next:nx?nx.xp:null,isMax:!nx}; }
+function levelInfo(){
+  const top=LEVELS[LEVELS.length-1], n=LEVELS.length;
+  // 太一 2026-12-03：Lv80 以後不封頂，每 50 XP 再升一級，名稱加星星
+  if((store.xp||0)>=top.xp+50){ const lv=n+Math.floor((store.xp-top.xp)/50), base=top.xp+(lv-n)*50;
+    return {lv,name:top.name+" ★"+(lv-n+1),base,next:base+50,isMax:false}; }
+  let i=0; for(let k=0;k<LEVELS.length;k++) if(store.xp>=LEVELS[k].xp) i=k;
+  const cur=LEVELS[i], nx=LEVELS[i+1]; return {lv:i+1,name:cur.name,base:cur.xp,next:nx?nx.xp:cur.xp+50,isMax:false}; }
 function addXP(n){ const b=levelInfo().lv; store.xp+=n; saveStore(); const a=levelInfo(); renderHUD();
-  if(a.lv>b){ renderBuddy('idle'); showLevelUp(a); } }
-function showLevelUp(li){ const m=document.getElementById("unlockModal"); if(!m){ sWin(); return; }
-  document.getElementById("unlockTitle").textContent="⬆️ 升級！換上新裝備";
+  if(a.lv>b){ const r=levelRewards(b,a.lv); saveStore(); renderHUD(); renderBuddy('idle'); showLevelUp(a,r); } }
+function levelRewards(from,to){
+  const got=LV_GEAR.filter(g=>g.lv>from && g.lv<=to);
+  got.forEach(g=>{ store.gear.equipped[g.slot]=g.key; });      // 太一：新裝備自動穿上，想換再去衣櫃
+  let tickets=0, coins=0;
+  for(let l=Math.max(from+1,LV_GEAR_MAX+1); l<=to; l++){
+    // 商店還有沒買的才給券；全部買齊就改給 50 金幣，券不會變成用不掉的廢紙
+    const left=GEAR.filter(g=>!store.gear.owned[g.key]).length - (store.gear.tickets||0);
+    if(left>0){ store.gear.tickets=(store.gear.tickets||0)+1; tickets++; }
+    else { store.coins=(store.coins||0)+50; coins+=50; }
+  }
+  return {got,tickets,coins};
+}
+function showLevelUp(li,r){ const m=document.getElementById("unlockModal"); if(!m){ sWin(); return; }
+  r=r||{got:[],tickets:0,coins:0};
+  document.getElementById("unlockTitle").textContent = r.got.length ? "⬆️ 升級！換上新裝備" : "⬆️ 升級！";
+  const lines=[];
+  if(r.got.length) lines.push("解鎖："+r.got.map(g=>g.name).join("、")+"<br>已經穿上了，想換可以去衣櫃 👕");
+  if(r.tickets) lines.push("🎁 得到兌換券 ×"+r.tickets+"<br>到商店免費挑一件");
+  if(r.coins) lines.push("💰 +"+r.coins+" 金幣");
+  document.getElementById("unlockGear").innerHTML=lines.join("<br>");
   document.getElementById("unlockAnimal").innerHTML=buddySVG('happy');
   document.getElementById("unlockName").textContent="Lv."+li.lv+"　"+li.name;
   m.classList.add("show"); sWin(); setTimeout(sAchv,300); confetti(); }
@@ -1380,16 +1412,148 @@ const GEAR=[
         '<rect class="t'+(i%3+1)+'" x="'+(-9.5+i*0.5)+'" y="'+(13.4+i*1.05)+'" width="'+(9.5-i*0.5)+'" height="1.05" fill="'+c+'"/>').join('')
       +'</g>'},
 ];
-const SLOT_NAME={aura:"🌟 全身特效", hand:"🗡️ 手持物", head:"👑 頭頂", face:"😎 臉部", back:"🎒 背飾"};
-function gearOf(key){ return GEAR.find(g=>g.key===key); }
+// ====== 衣櫃（v26）：等級造型拆成一件件裝備 ======
+// 太一 2026-12-03：原本等級造型是自動換整套、小孩不能選，Lv61 以後也沒有新造型。
+// 改成「升級解鎖裝備 → 自動穿上 → 衣櫃裡自己搭」。等級裝備不存 owned，看目前等級推算，
+// 所以舊進度不用搬資料：升到哪一級，那一級以前的裝備就全部有了。
+const SLOT_NAME={outfit:"👕 服裝", head:"👑 頭頂", face:"😎 臉部", hand:"🗡️ 手持物", back:"🎒 背飾", deco:"✨ 身上花紋", aura:"🌟 全身特效"};
+const SERIES={nb:"新手",wiz:"巫師",mech:"機甲",star:"星靈",god:"創世神",lava:"熔岩礦工",fire:"烈焰君王",cog:"機關師",sea:"深海守衛",ice:"冰霜領主",jungle:"叢林獵者",shop:"商店"};
+const CAPE=c=>'<rect x="2.3" y="8" width="11.4" height="8" fill="'+c+'"/>';
+const HALO='<ellipse cx="8" cy="-3.4" rx="6.4" ry="1.7" fill="none" stroke="#ffe066" stroke-width="0.9"/>';
+// [key, slot, 系列, 解鎖等級, 名稱, 畫在底層的 SVG, 畫在身體上面的 SVG, 身體顏色（服裝才有）]
+const LV_GEAR=[
+  ["L1_outfit","outfit","nb",1,"綠色布衣","","","#3a9d5d"],
+  ["L2_outfit","outfit","nb",2,"藍色布衣","","","#3a7bd0"],
+  ["L2_head","head","nb",2,"紅頭帶",'<rect x="3.5" y="0.9" width="9" height="1.4" fill="#d24b3e"/>'],
+  ["L3_outfit","outfit","nb",3,"紅披風",CAPE("#b53225"),"","#8a4fd0"],
+  ["L3_head","head","nb",3,"探險帽",'<rect x="2.3" y="-0.3" width="11.4" height="1.6" fill="#5a3414"/><rect x="4" y="-2.5" width="8" height="2.5" fill="#7a4a20"/>'],
+  ["L4_outfit","outfit","nb",4,"青衣紅披風",CAPE("#b53225"),"","#2bb3c8"],
+  ["L4_head","head","nb",4,"青色頭盔",'<rect x="3.3" y="-1" width="9.4" height="3.5" fill="#2bb3c8"/><rect x="3.3" y="-1" width="9.4" height="1" fill="#7fe6f2"/>'],
+  ["L4_hand","hand","nb",4,"鐵劍",'<rect x="13.6" y="4" width="1.5" height="9" fill="#c8d0d4"/><rect x="12.6" y="3" width="3.5" height="2.4" fill="#3fd0e0"/>'],
+  ["L5_outfit","outfit","nb",5,"黃金披風",CAPE("#ffce3d"),"","#f0b81e"],
+  ["L5_head","head","nb",5,"小金冠",'<rect x="4" y="-1.5" width="8" height="2" fill="#ffd83d"/><rect x="4" y="-3.2" width="1.8" height="2" fill="#ffd83d"/><rect x="7.1" y="-3.6" width="1.8" height="2.4" fill="#ffd83d"/><rect x="10.2" y="-3.2" width="1.8" height="2" fill="#ffd83d"/>'],
+  ["L6_outfit","outfit","nb",6,"翡翠披風",CAPE("#12b48c"),"","#1f8a70"],
+  ["L6_head","head","nb",6,"翡翠角冠",'<rect x="3.6" y="-1" width="8.8" height="2.2" fill="#2aa88a"/><rect x="3.6" y="-1" width="8.8" height="0.8" fill="#5fd6bf"/><rect x="2.2" y="-2.4" width="1.4" height="2" fill="#0e6b54"/><rect x="1.4" y="-4" width="1.4" height="2" fill="#0e6b54"/><rect x="12.4" y="-2.4" width="1.4" height="2" fill="#0e6b54"/><rect x="13.2" y="-4" width="1.4" height="2" fill="#0e6b54"/>'],
+  ["L6_hand","hand","nb",6,"冰晶劍",'<rect x="14" y="2.5" width="1.6" height="11" fill="#dfe6ee"/><rect x="13" y="1.2" width="3.6" height="2" fill="#9fe0ee"/><rect x="13.2" y="12.6" width="3.2" height="1.4" fill="#8a6a3a"/>'],
+  ["L7_outfit","outfit","nb",7,"白銀披風",CAPE("#efe3a8"),"","#dfe6ee"],
+  ["L7_head","head","nb",7,"白銀冠＋光環",'<rect x="4" y="-1.4" width="8" height="2" fill="#cfd6e0"/><rect x="4" y="-3" width="1.6" height="1.8" fill="#e8eef5"/><rect x="7.2" y="-3.3" width="1.6" height="2.1" fill="#e8eef5"/><rect x="10.4" y="-3" width="1.6" height="1.8" fill="#e8eef5"/><rect x="7.4" y="-4" width="1.2" height="1.2" fill="#ffe066"/>'+HALO],
+  ["L8_outfit","outfit","nb",8,"星紫披風",CAPE("#8a63e8"),"","#6a3fd4"],
+  ["L8_head","head","nb",8,"星星冠＋光環",'<rect x="4" y="-1.4" width="8" height="2" fill="#b89cff"/><rect x="7.2" y="-4.4" width="1.6" height="1.6" fill="#ffe066"/><rect x="7.6" y="-5" width="0.8" height="2.8" fill="#ffe066"/><rect x="6.6" y="-3.9" width="2.8" height="0.8" fill="#ffe066"/>'+HALO],
+  ["L8_hand","hand","nb",8,"星星權杖",'<rect x="14" y="1.4" width="1.8" height="12" fill="#b89cff"/><rect x="12.8" y="-0.1" width="4.2" height="2.2" fill="#e0d0ff"/><rect x="14.2" y="-1.6" width="1.4" height="1.8" fill="#ffe066"/>'],
+  ["L8_back","back","nb",8,"星辰翼",'<rect x="-1" y="8" width="2.4" height="5" fill="#b0c4ff"/><rect x="-2.6" y="9" width="2.2" height="4" fill="#8aa0e8"/><rect x="-4" y="10" width="2" height="3" fill="#6a80d0"/><rect x="12.6" y="8" width="2.4" height="5" fill="#b0c4ff"/><rect x="14.4" y="9" width="2.2" height="4" fill="#8aa0e8"/><rect x="16" y="10" width="2" height="3" fill="#6a80d0"/>'],
+  ["L9_outfit","outfit","nb",9,"火龍披風",CAPE("#ff5a2a"),"","#d63a1f"],
+  ["L9_head","head","nb",9,"火龍冠＋光環",'<rect x="4" y="-1.4" width="8" height="2.2" fill="#ffcf33"/><rect x="4" y="-3.4" width="1.8" height="2.2" fill="#ffcf33"/><rect x="7.1" y="-4" width="1.8" height="2.6" fill="#ffcf33"/><rect x="10.2" y="-3.4" width="1.8" height="2.2" fill="#ffcf33"/><rect x="7.4" y="-1" width="1.2" height="1.2" fill="#e23b3b"/><rect x="2" y="-2.6" width="1.5" height="2.2" fill="#c0392b"/><rect x="1.2" y="-4.4" width="1.5" height="2.2" fill="#c0392b"/><rect x="12.5" y="-2.6" width="1.5" height="2.2" fill="#c0392b"/><rect x="13.3" y="-4.4" width="1.5" height="2.2" fill="#c0392b"/>'+HALO],
+  ["L9_hand","hand","nb",9,"火焰劍",'<rect x="14" y="1" width="1.8" height="12.5" fill="#ff7a2a"/><rect x="14.1" y="-1.2" width="1.6" height="2.6" fill="#ffcf33"/><rect x="12.8" y="12.4" width="4" height="1.6" fill="#8a3a1a"/>'],
+  ["L9_back","back","nb",9,"火龍翼",'<rect x="-1.2" y="7.5" width="2.6" height="6" fill="#ff7a2a"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#e23b3b"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#c0392b"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#ff7a2a"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#e23b3b"/><rect x="16.4" y="10" width="2" height="3.5" fill="#c0392b"/>'],
+  ["L9_aura","aura","nb",9,"火光",'<ellipse cx="8" cy="11" rx="9.5" ry="10.5" fill="#ff8a3a" opacity="0.16"/>'],
+  ["L10_outfit","outfit","nb",10,"黃金聖衣",CAPE("#ffde59"),"","#ffcf33"],
+  ["L10_head","head","nb",10,"黃金大皇冠",'<rect x="3.4" y="-1.6" width="9.2" height="2.4" fill="#ffd11a"/><rect x="3.4" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="8.6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="11.2" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6.3" y="-5.6" width="1" height="1" fill="#e23b3b"/><rect x="9.3" y="-5.6" width="1" height="1" fill="#e23b3b"/><rect x="7.5" y="-1" width="1.6" height="1.4" fill="#3fd0e0"/>'+HALO],
+  ["L10_hand","hand","nb",10,"神聖光劍",'<rect x="14.2" y="-1" width="2" height="15" fill="#fff2b0"/><rect x="14.4" y="-3" width="1.6" height="2.5" fill="#ffffff"/><rect x="12.6" y="12.4" width="4.4" height="1.8" fill="#ffd11a"/><rect x="13.4" y="13" width="0.8" height="3" fill="#ffd11a"/><rect x="16.2" y="13" width="0.8" height="3" fill="#ffd11a"/>'],
+  ["L10_back","back","nb",10,"天使金翼",'<rect x="-1.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="-3.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="-5.2" y="9" width="2.2" height="4.5" fill="#ffd11a"/><rect x="12.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="14.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="16.4" y="9" width="2.2" height="4.5" fill="#ffd11a"/>'],
+  ["L10_aura","aura","nb",10,"金色光芒",'<ellipse cx="8" cy="9" rx="11.5" ry="12.5" fill="#ffe680" opacity="0.2"/><g opacity="0.42" fill="#fff0a0"><rect x="7.5" y="-7" width="1" height="2.6"/><rect x="7.5" y="18.6" width="1" height="2.6"/><rect x="-6.4" y="8.6" width="2.6" height="1"/><rect x="19.8" y="8.6" width="2.6" height="1"/></g>'],
+  // ── 巫師 Lv11–15
+  ["wiz_outfit","outfit","wiz",11,"巫師紫袍",'<rect x="2.3" y="8" width="11.4" height="8" fill="#5a2ea6"/>','<rect x="3.2" y="14.6" width="9.6" height="3.6" fill="#5a2ea6"/><rect x="3.2" y="14.6" width="9.6" height="0.8" fill="#9a6fe8"/><rect x="6.8" y="10" width="2.4" height="0.9" fill="#ffe066"/>',"#7b3fd4"],
+  ["wiz_head","head","wiz",12,"巫師尖帽",'<rect x="2.8" y="-0.8" width="10.4" height="1.8" fill="#5a2ea6"/><rect x="4.8" y="-3.2" width="6.4" height="2.6" fill="#7b3fd4"/><rect x="6.4" y="-5.6" width="3" height="2.6" fill="#5a2ea6"/><rect x="9.2" y="-2.4" width="1.3" height="1.3" fill="#ffe066"/>'],
+  ["wiz_hand","hand","wiz",13,"星星法杖",'<rect x="14.2" y="-2" width="1.5" height="16" fill="#8a5a2a"/><rect x="13.2" y="-4.4" width="3.4" height="2.8" fill="#ffe066"/><rect x="14.2" y="-5.4" width="1.4" height="1.2" fill="#fff2b0"/>'],
+  ["wiz_deco","deco","wiz",14,"漂浮符文","",'<g fill="#c9a2ff"><rect x="-3.4" y="2.5" width="1.8" height="1.8"/><rect x="-5" y="8.5" width="1.5" height="1.5"/><rect x="18" y="3.5" width="1.8" height="1.8"/><rect x="19.6" y="9.5" width="1.5" height="1.5"/><rect x="-2" y="14" width="1.3" height="1.3"/><rect x="17" y="14.5" width="1.3" height="1.3"/></g>'],
+  ["wiz_aura","aura","wiz",15,"星光粒子",'<ellipse cx="8" cy="10" rx="10.5" ry="11.5" fill="#b78aff" opacity="0.18"/>','<g fill="#fff2b0"><rect x="0" y="-5" width="1.1" height="1.1"/><rect x="15" y="-6" width="1.1" height="1.1"/><rect x="-4.6" y="17" width="1.1" height="1.1"/><rect x="19.5" y="16" width="1.1" height="1.1"/></g>'],
+  // ── 機甲 Lv16–20
+  ["mech_outfit","outfit","mech",16,"鐵甲＋能量核","",'<rect x="6.8" y="9.5" width="2.4" height="2.4" fill="#3fd0e0"/>',"#8a97a8"],
+  ["mech_head","head","mech",17,"發光眼鐵盔",'<rect x="3.4" y="-1.6" width="9.2" height="2.6" fill="#6e7a8a"/><rect x="3.4" y="0.4" width="1.4" height="2.4" fill="#6e7a8a"/><rect x="11.2" y="0.4" width="1.4" height="2.4" fill="#6e7a8a"/><rect x="4.6" y="3.4" width="6.8" height="1.9" fill="#3fd0e0" opacity="0.75"/>'],
+  ["mech_deco","deco","mech",18,"機甲肩甲","",'<rect x="1.6" y="7.4" width="3.4" height="2.4" fill="#6e7a8a"/><rect x="11" y="7.4" width="3.4" height="2.4" fill="#6e7a8a"/><rect x="1.6" y="7.4" width="3.4" height="0.8" fill="#aab6c4"/><rect x="11" y="7.4" width="3.4" height="0.8" fill="#aab6c4"/>'],
+  ["mech_hand","hand","mech",19,"手臂炮",'<rect x="13.6" y="8.8" width="4.6" height="3.4" fill="#5a6572"/><rect x="17.2" y="9.6" width="1.6" height="1.8" fill="#22303c"/><rect x="14.2" y="9.6" width="2.6" height="1.8" fill="#3fd0e0"/>'],
+  ["mech_aura","aura","mech",20,"全身燈條",'<ellipse cx="8" cy="10" rx="10.5" ry="11.5" fill="#3fd0e0" opacity="0.14"/>','<g fill="#7fe6f2"><rect x="4.6" y="8.6" width="0.9" height="5.6"/><rect x="10.5" y="8.6" width="0.9" height="5.6"/><rect x="5.2" y="15.6" width="0.9" height="3.6"/><rect x="9.9" y="15.6" width="0.9" height="3.6"/></g>'],
+  // ── 星靈 Lv21–25（Lv22 星塵披風是服裝升級版）
+  ["star_outfit","outfit","star",21,"星空身體","",'<g fill="#cfe0ff"><rect x="5.2" y="9.4" width="1" height="1"/><rect x="9.6" y="10.6" width="1" height="1"/><rect x="7.2" y="12.8" width="1" height="1"/></g>',"#2c3d9e"],
+  ["star_outfit2","outfit","star",22,"星塵披風",'<rect x="1.6" y="7.6" width="12.8" height="8.8" fill="#7f9aff"/><g fill="#eaf1ff"><rect x="2.4" y="9" width="0.9" height="0.9"/><rect x="12.7" y="10.2" width="0.9" height="0.9"/><rect x="2.8" y="13.4" width="0.9" height="0.9"/><rect x="12.3" y="14" width="0.9" height="0.9"/></g>','<g fill="#cfe0ff"><rect x="5.2" y="9.4" width="1" height="1"/><rect x="9.6" y="10.6" width="1" height="1"/><rect x="7.2" y="12.8" width="1" height="1"/></g><g fill="#cfe0ff"><rect x="-2.6" y="6" width="1.3" height="1.3"/><rect x="17.4" y="7" width="1.3" height="1.3"/></g>',"#2c3d9e"],
+  ["star_back","back","star",23,"星翼",'<rect x="-1.2" y="7.5" width="2.6" height="6" fill="#cfe0ff"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#9fb8ff"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#6a86e8"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#cfe0ff"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#9fb8ff"/><rect x="16.4" y="10" width="2" height="3.5" fill="#6a86e8"/>'],
+  ["star_head","head","star",24,"頭頂星座",'<g fill="#fff2b0"><rect x="3.6" y="-4.4" width="1.3" height="1.3"/><rect x="7.4" y="-6" width="1.3" height="1.3"/><rect x="11.2" y="-4.4" width="1.3" height="1.3"/></g><g fill="#9fb8ff" opacity="0.8"><rect x="4.9" y="-3.6" width="2.5" height="0.6"/><rect x="8.7" y="-4.8" width="2.5" height="0.6"/></g>'],
+  ["star_aura","aura","star",25,"流星環繞",'<ellipse cx="8" cy="9" rx="11" ry="12" fill="#7f9aff" opacity="0.16"/>','<g><rect x="-5.6" y="0.5" width="3.6" height="1" fill="#fff2b0" transform="rotate(-24 -5.6 .5)"/><rect x="17.6" y="13" width="3.6" height="1" fill="#fff2b0" transform="rotate(-24 17.6 13)"/></g>'],
+  // ── 創世神 Lv26–30
+  ["god_outfit","outfit","god",26,"創世金身",'<rect x="2.3" y="8" width="11.4" height="8" fill="#ffde59"/>','<rect x="4" y="8" width="8" height="1" fill="#fff2b0"/>',"#ffcf33"],
+  ["god_head","head","god",27,"三色光環",'<ellipse cx="8" cy="-3.8" rx="7.6" ry="2.1" fill="none" stroke="#e23b3b" stroke-width="0.7"/><ellipse cx="8" cy="-3.8" rx="6.4" ry="1.7" fill="none" stroke="#2bb35a" stroke-width="0.7"/><ellipse cx="8" cy="-3.8" rx="5.2" ry="1.3" fill="none" stroke="#3a7bd0" stroke-width="0.7"/>'],
+  ["god_back","back","god",28,"創世金翼",'<rect x="-1.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="-3.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="-5.2" y="9" width="2.2" height="4.5" fill="#ffd11a"/><rect x="12.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="14.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="16.4" y="9" width="2.2" height="4.5" fill="#ffd11a"/>'],
+  ["god_head2","head","god",29,"創世皇冠＋光環",'<rect x="3.4" y="-1.6" width="9.2" height="2.4" fill="#ffd11a"/><rect x="3.4" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="8.6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="11.2" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6.3" y="-5.6" width="1" height="1" fill="#e23b3b"/><rect x="9.3" y="-5.6" width="1" height="1" fill="#3a7bd0"/><rect x="7.5" y="-1" width="1.6" height="1.4" fill="#3fd0e0"/><ellipse cx="8" cy="-3.8" rx="7.6" ry="2.1" fill="none" stroke="#e23b3b" stroke-width="0.7"/><ellipse cx="8" cy="-3.8" rx="6.4" ry="1.7" fill="none" stroke="#2bb35a" stroke-width="0.7"/><ellipse cx="8" cy="-3.8" rx="5.2" ry="1.3" fill="none" stroke="#3a7bd0" stroke-width="0.7"/>'],
+  ["god_aura","aura","god",30,"創世金光",'<ellipse cx="8" cy="9" rx="12" ry="13" fill="#ffe680" opacity="0.24"/><g opacity="0.5" fill="#fff0a0"><rect x="7.5" y="-7.5" width="1" height="3"/><rect x="7.5" y="18.6" width="1" height="3"/><rect x="-6.8" y="8.6" width="3" height="1"/><rect x="19.8" y="8.6" width="3" height="1"/><rect x="-4" y="-3.6" width="2.4" height="1" transform="rotate(45 -4 -3.6)"/><rect x="17.6" y="-4.6" width="2.4" height="1" transform="rotate(-45 17.6 -4.6)"/></g>'],
+  ["god_hand","hand","god",30,"創世聖劍",'<rect x="14.2" y="-1" width="2" height="15" fill="#fff2b0"/><rect x="14.4" y="-3" width="1.6" height="2.5" fill="#ffffff"/><rect x="12.6" y="12.4" width="4.4" height="1.8" fill="#ffd11a"/><rect x="13.4" y="13" width="0.8" height="3" fill="#ffd11a"/><rect x="16.2" y="13" width="0.8" height="3" fill="#ffd11a"/>'],
+  // ── 熔岩礦工 Lv31–35
+  ["lava_outfit","outfit","lava",31,"礦工吊帶褲","",'<rect x="5.2" y="8" width="1.2" height="4.6" fill="#a87843"/><rect x="9.6" y="8" width="1.2" height="4.6" fill="#a87843"/><rect x="4" y="12.4" width="8" height="1.4" fill="#5a3a1a"/><rect x="7.2" y="12.6" width="1.6" height="1" fill="#c8a86a"/>',"#6b4a2a"],
+  ["lava_head","head","lava",31,"礦工安全帽",'<rect x="3.2" y="-1.4" width="9.6" height="2.4" fill="#ffc93d"/><rect x="4.6" y="-3.4" width="6.8" height="2.2" fill="#ffc93d"/><rect x="6.8" y="-3" width="2.4" height="2.4" fill="#fff2b0"/><rect x="7.4" y="-2.4" width="1.2" height="1.2" fill="#ffffff"/>'],
+  ["lava_hand","hand","lava",32,"礦鎬",'<rect x="14" y="2.2" width="1.5" height="11" fill="#8a6238"/><rect x="11.6" y="0.4" width="6.4" height="1.7" fill="#aab6c4"/><rect x="11" y="1.2" width="1.4" height="1.8" fill="#8a97a8"/><rect x="17.2" y="1.2" width="1.4" height="1.8" fill="#8a97a8"/>'],
+  ["lava_back","back","lava",33,"礦石背包",'<rect x="-1.9" y="8.1" width="6" height="7" fill="#3a2410"/><rect x="-1.6" y="8.4" width="5.4" height="6.4" fill="#c8a86a"/><rect x="-1.6" y="8.4" width="5.4" height="1.3" fill="#e8d0a0"/><rect x="-0.6" y="6.4" width="1.4" height="2.4" fill="#3a2410"/><g fill="#ff6a1a"><rect x="-0.8" y="10.4" width="2" height="2"/><rect x="1.6" y="11.9" width="1.8" height="1.8"/></g><rect x="-0.4" y="10.8" width="0.8" height="0.8" fill="#ffd83d"/>'],
+  ["lava_deco","deco","lava",34,"岩漿裂紋","",'<g fill="#ff6a1a"><rect x="4.6" y="9.4" width="1" height="2.4"/><rect x="10.4" y="9.8" width="1" height="2"/><rect x="6.8" y="13.9" width="2.4" height="0.9"/></g><g fill="#ff9a3d"><rect x="-3.4" y="18.4" width="3.4" height="1.1"/><rect x="16" y="19" width="3.4" height="1.1"/></g>'],
+  ["lava_aura","aura","lava",35,"熔岩光暈",'<ellipse cx="8" cy="10" rx="10.5" ry="11.5" fill="#ff7a2a" opacity="0.18"/>','<g fill="#ffd83d"><rect x="-2.2" y="2" width="1.3" height="1.3"/><rect x="17.2" y="4" width="1.3" height="1.3"/><rect x="-4.2" y="12" width="1.1" height="1.1"/><rect x="18.8" y="13.4" width="1.1" height="1.1"/><rect x="0.4" y="-4" width="1.1" height="1.1"/></g>'],
+  // ── 烈焰君王 Lv36–40
+  ["fire_outfit","outfit","fire",36,"焰紅袍",'<rect x="2.3" y="8" width="11.4" height="8" fill="#ff7a2a"/><rect x="2.3" y="16" width="2.6" height="2.2" fill="#ff7a2a"/><rect x="6.4" y="16" width="2.6" height="3" fill="#e23b3b"/><rect x="10.9" y="16" width="2.6" height="2.2" fill="#ff7a2a"/>','<rect x="6.4" y="9.4" width="3.2" height="1.3" fill="#ffd83d"/>',"#d9421f"],
+  ["fire_head","head","fire",36,"火冠",'<rect x="3.4" y="-1.2" width="9.2" height="2" fill="#c0392b"/><rect x="4.2" y="-3.8" width="1.8" height="2.8" fill="#ff7a2a"/><rect x="7.1" y="-5.2" width="1.8" height="4.2" fill="#ffd83d"/><rect x="10" y="-3.8" width="1.8" height="2.8" fill="#ff7a2a"/>'],
+  ["fire_hand","hand","fire",37,"烈焰劍",'<rect x="14" y="0" width="1.8" height="13" fill="#ff7a2a"/><rect x="14.2" y="-2.6" width="1.4" height="2.8" fill="#ffd83d"/><rect x="12.8" y="12.4" width="4.2" height="1.7" fill="#8a3a1a"/>'],
+  ["fire_back","back","fire",38,"火翼",'<rect x="-1.2" y="7.5" width="2.6" height="6" fill="#ffd83d"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#ff7a2a"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#e23b3b"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#ffd83d"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#ff7a2a"/><rect x="16.4" y="10" width="2" height="3.5" fill="#e23b3b"/>'],
+  ["fire_deco","deco","fire",39,"火焰腰帶","",'<g fill="#ff7a2a"><rect x="-2.6" y="18.2" width="3.6" height="1.4"/><rect x="15.6" y="18.8" width="3.6" height="1.4"/></g><g fill="#ffd83d"><rect x="-1.8" y="17" width="1.4" height="1.4"/><rect x="17" y="17.6" width="1.4" height="1.4"/><rect x="5.6" y="10.9" width="4.8" height="1.1"/></g>'],
+  ["fire_aura","aura","fire",40,"烈焰放射",'<ellipse cx="8" cy="9" rx="11.5" ry="12.5" fill="#ff6a1a" opacity="0.22"/><g opacity="0.5" fill="#ffd83d"><rect x="7.5" y="-7.5" width="1" height="3"/><rect x="7.5" y="18.6" width="1" height="3"/><rect x="-6.8" y="8.6" width="3" height="1"/><rect x="19.8" y="8.6" width="3" height="1"/></g>','<g fill="#fff2b0"><rect x="-3" y="3" width="1.2" height="1.2"/><rect x="17.6" y="2" width="1.2" height="1.2"/><rect x="-4.6" y="14" width="1.1" height="1.1"/><rect x="18.4" y="15.4" width="1.1" height="1.1"/></g>'],
+  // ── 機關師 Lv41–45
+  ["cog_outfit","outfit","cog",41,"鐵灰工裝","",'<rect x="6.8" y="9.6" width="2.4" height="2.4" fill="#e23b3b"/><rect x="7.4" y="10.2" width="1.2" height="1.2" fill="#ff9a9a"/>',"#4a5560"],
+  ["cog_head","head","cog",41,"紅光目鏡",'<rect x="3.4" y="-1.4" width="9.2" height="2.2" fill="#5a6572"/><rect x="4.4" y="3.2" width="7.2" height="2.2" fill="#e23b3b" opacity="0.85"/><rect x="4.4" y="3.2" width="7.2" height="0.7" fill="#ff9a9a"/>'],
+  ["cog_hand","hand","cog",42,"紅光機械臂",'<rect x="13.6" y="8.6" width="5" height="3.6" fill="#5a6572"/><rect x="13.6" y="8.6" width="5" height="1" fill="#8a97a8"/><rect x="18.2" y="9.4" width="1.8" height="2" fill="#e23b3b"/><rect x="14.4" y="12.2" width="1.8" height="2.4" fill="#4a5560"/>'],
+  ["cog_back","back","cog",43,"齒輪背飾",'<g fill="#8a97a8"><rect x="-2.2" y="8.6" width="4.4" height="4.4"/><rect x="-3.2" y="9.6" width="6.4" height="2.4"/><rect x="-1.2" y="7.6" width="2.4" height="6.4"/><rect x="13.8" y="8.6" width="4.4" height="4.4"/><rect x="12.8" y="9.6" width="6.4" height="2.4"/><rect x="14.8" y="7.6" width="2.4" height="6.4"/></g><g fill="#e23b3b"><rect x="-0.6" y="10.2" width="1.2" height="1.2"/><rect x="15.4" y="10.2" width="1.2" height="1.2"/></g>'],
+  ["cog_deco","deco","cog",44,"電路紋","",'<g fill="#ff5a5a"><rect x="4.4" y="8.4" width="0.8" height="6.2"/><rect x="10.8" y="8.4" width="0.8" height="6.2"/><rect x="2.2" y="12" width="2" height="0.8"/><rect x="11.8" y="12" width="2" height="0.8"/><rect x="5.2" y="15.4" width="0.8" height="4.4"/><rect x="10" y="15.4" width="0.8" height="4.4"/></g>'],
+  ["cog_aura","aura","cog",45,"紅光力場",'<ellipse cx="8" cy="10" rx="11" ry="12" fill="#e23b3b" opacity="0.17"/>','<g fill="#ffd0d0"><rect x="-3.6" y="4" width="1.3" height="1.3"/><rect x="18" y="3" width="1.3" height="1.3"/><rect x="-5" y="14" width="1.1" height="1.1"/><rect x="19.4" y="15" width="1.1" height="1.1"/></g>'],
+  // ── 深海守衛 Lv46–50
+  ["sea_outfit","outfit","sea",46,"藍鱗甲","",'<g fill="#5fc8e0"><rect x="4.6" y="9" width="1.4" height="1.4"/><rect x="7.3" y="9" width="1.4" height="1.4"/><rect x="10" y="9" width="1.4" height="1.4"/><rect x="5.9" y="10.8" width="1.4" height="1.4"/><rect x="8.6" y="10.8" width="1.4" height="1.4"/><rect x="4.6" y="12.6" width="1.4" height="1.4"/><rect x="7.3" y="12.6" width="1.4" height="1.4"/><rect x="10" y="12.6" width="1.4" height="1.4"/></g>',"#2a7f9e"],
+  ["sea_head","head","sea",46,"海貝冠",'<rect x="3.6" y="-1.2" width="8.8" height="2" fill="#1f6a86"/><rect x="5" y="-4.6" width="6" height="3.6" fill="#ffd6e8"/><rect x="6.1" y="-4.6" width="0.9" height="3.6" fill="#e8a8c8"/><rect x="8.6" y="-4.6" width="0.9" height="3.6" fill="#e8a8c8"/><rect x="7.2" y="-5.8" width="1.6" height="1.4" fill="#fff2b0"/>'],
+  ["sea_hand","hand","sea",47,"三叉戟",'<rect x="14.2" y="1" width="1.5" height="13" fill="#c8a86a"/><rect x="12.3" y="-2.6" width="1.3" height="4.2" fill="#5fc8e0"/><rect x="14.3" y="-3.8" width="1.3" height="5.4" fill="#5fc8e0"/><rect x="16.3" y="-2.6" width="1.3" height="4.2" fill="#5fc8e0"/><rect x="12.3" y="1" width="5.3" height="1.3" fill="#7fe6f2"/>'],
+  ["sea_back","back","sea",48,"魚鰭",'<rect x="0.4" y="5.6" width="2.6" height="3" fill="#1f6a86"/><rect x="-1.2" y="7" width="2.6" height="3.4" fill="#2a9fc8"/><rect x="-2.6" y="9" width="2.4" height="3" fill="#1f6a86"/><rect x="13" y="5.6" width="2.6" height="3" fill="#1f6a86"/><rect x="14.6" y="7" width="2.6" height="3.4" fill="#2a9fc8"/><rect x="16.2" y="9" width="2.4" height="3" fill="#1f6a86"/>'],
+  ["sea_deco","deco","sea",49,"水流環繞","",'<g fill="#7fe6f2" opacity="0.85"><rect x="-3.4" y="4.4" width="3.8" height="1"/><rect x="-4.6" y="13.6" width="3.4" height="1"/><rect x="-3.4" y="16.4" width="3.8" height="1"/><rect x="15.6" y="4.4" width="3.8" height="1"/><rect x="16.8" y="13.6" width="3.4" height="1"/><rect x="15.6" y="16.4" width="3.8" height="1"/></g>'],
+  ["sea_aura","aura","sea",50,"深海光暈",'<ellipse cx="8" cy="10" rx="11" ry="12" fill="#2a9fc8" opacity="0.2"/>','<g fill="#bff0fa"><rect x="-3.2" y="1" width="1.6" height="1.6"/><rect x="17.4" y="2.6" width="1.6" height="1.6"/><rect x="-4.6" y="15" width="1.2" height="1.2"/><rect x="18.6" y="16.4" width="1.2" height="1.2"/><rect x="0.6" y="-4.4" width="1.2" height="1.2"/></g>'],
+  // ── 冰霜領主 Lv51–55
+  ["ice_outfit","outfit","ice",51,"冰甲肩片","",'<rect x="1.9" y="7.6" width="3.7" height="2.6" fill="#bff0fa"/><rect x="10.4" y="7.6" width="3.7" height="2.6" fill="#bff0fa"/><rect x="6.6" y="9.8" width="2.8" height="1.3" fill="#eaf8ff"/>',"#6ec8e8"],
+  ["ice_head","head","ice",51,"冰晶冠",'<rect x="3.6" y="-1.2" width="8.8" height="2" fill="#4aa8cc"/><rect x="4.4" y="-4.2" width="1.6" height="3.2" fill="#bff0fa"/><rect x="7.2" y="-5.6" width="1.6" height="4.6" fill="#eaf8ff"/><rect x="10" y="-4.2" width="1.6" height="3.2" fill="#bff0fa"/>'],
+  ["ice_hand","hand","ice",52,"冰劍",'<rect x="13.7" y="0.3" width="2.4" height="13.1" fill="#2a7f9e"/><rect x="14" y="0.6" width="1.8" height="12.5" fill="#bff0fa"/><rect x="13.9" y="-2.1" width="2" height="3" fill="#2a7f9e"/><rect x="14.2" y="-1.8" width="1.4" height="2.6" fill="#eaf8ff"/><rect x="12.8" y="12.4" width="4.2" height="1.7" fill="#1f6a86"/>'],
+  // 霜翼描深藍外緣，否則白翼疊在淺藍身體＋白光暈上會糊成一片
+  ["ice_back","back","ice",53,"霜翼",'<g fill="#2a7f9e"><rect x="-1.6" y="7.1" width="3.4" height="6.8"/><rect x="-3.4" y="8.1" width="3" height="5.8"/><rect x="-4.8" y="9.6" width="2.8" height="4.3"/><rect x="12.2" y="7.1" width="3.4" height="6.8"/><rect x="14" y="8.1" width="3" height="5.8"/><rect x="16" y="9.6" width="2.8" height="4.3"/></g><rect x="-1.2" y="7.5" width="2.6" height="6" fill="#eaf8ff"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#bff0fa"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#7fd0e8"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#eaf8ff"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#bff0fa"/><rect x="16.4" y="10" width="2" height="3.5" fill="#7fd0e8"/>'],
+  ["ice_deco","deco","ice",54,"冰柱",'',"<g fill=\"#eaf8ff\"><rect x=\"-2.4\" y=\"16.6\" width=\"1.8\" height=\"3.4\"/><rect x=\"-4\" y=\"17.8\" width=\"1.6\" height=\"2.2\"/><rect x=\"16.6\" y=\"16.6\" width=\"1.8\" height=\"3.4\"/><rect x=\"18.4\" y=\"17.8\" width=\"1.6\" height=\"2.2\"/></g><g fill=\"#bff0fa\"><rect x=\"5.6\" y=\"10.6\" width=\"1.2\" height=\"1.2\"/><rect x=\"9.2\" y=\"12.2\" width=\"1.2\" height=\"1.2\"/></g>"],
+  ["ice_aura","aura","ice",55,"暴風雪",'<ellipse cx="8" cy="9" rx="11.5" ry="12.5" fill="#5fc8e0" opacity="0.18"/>','<g fill="#ffffff"><rect x="-3.2" y="0" width="1.4" height="1.4"/><rect x="16.8" y="1.6" width="1.4" height="1.4"/><rect x="-5" y="8" width="1.2" height="1.2"/><rect x="19" y="6" width="1.2" height="1.2"/><rect x="-2" y="16.4" width="1.2" height="1.2"/><rect x="17.6" y="17.4" width="1.2" height="1.2"/></g>'],
+  // ── 叢林獵者 Lv56–60
+  ["jungle_outfit","outfit","jungle",56,"藤甲","",'<g fill="#6abe30"><rect x="2.2" y="7.4" width="3.1" height="2.1"/><rect x="10.7" y="7.4" width="3.1" height="2.1"/></g><rect x="4" y="12.4" width="8" height="1.3" fill="#8a6238"/>',"#3f7a3a"],
+  ["jungle_head","head","jungle",56,"獸首帽",'<rect x="3.4" y="-1.6" width="9.2" height="2.6" fill="#8a6238"/><rect x="3.4" y="-3.8" width="2.4" height="2.4" fill="#a0713a"/><rect x="10.2" y="-3.8" width="2.4" height="2.4" fill="#a0713a"/><rect x="4" y="-3.3" width="1.2" height="1.2" fill="#5a3a1a"/><rect x="10.8" y="-3.3" width="1.2" height="1.2" fill="#5a3a1a"/><rect x="6.4" y="-2.8" width="3.2" height="1.5" fill="#a0713a"/>'],
+  ["jungle_hand","hand","jungle",57,"獵弓",'<rect x="14.8" y="0" width="1.4" height="14" fill="#8a6238"/><rect x="13.4" y="-0.8" width="1.8" height="2.2" fill="#a0713a"/><rect x="13.4" y="12.6" width="1.8" height="2.2" fill="#a0713a"/><rect x="13.1" y="1.2" width="0.7" height="11.6" fill="#e8e0c8"/>'],
+  ["jungle_back","back","jungle",58,"箭袋",'<rect x="-1.4" y="7.4" width="4.4" height="6.6" fill="#6b4a2a"/><rect x="-1.4" y="7.4" width="4.4" height="1.2" fill="#8a6238"/><g fill="#e8e0c8"><rect x="-0.6" y="5.2" width="0.9" height="2.6"/><rect x="0.8" y="4.6" width="0.9" height="3.2"/><rect x="2.2" y="5.2" width="0.9" height="2.6"/></g><g fill="#c8d0d4"><rect x="-0.8" y="4.4" width="1.3" height="1.1"/><rect x="0.6" y="3.8" width="1.3" height="1.1"/><rect x="2" y="4.4" width="1.3" height="1.1"/></g>'],
+  ["jungle_deco","deco","jungle",59,"藤蔓","",'<g fill="#4a9a2a"><rect x="3.3" y="8.6" width="1.1" height="1.1"/><rect x="4.4" y="9.7" width="1.1" height="1.1"/><rect x="3.3" y="10.8" width="1.1" height="1.1"/><rect x="4.4" y="11.9" width="1.1" height="1.1"/><rect x="11.6" y="8.6" width="1.1" height="1.1"/><rect x="10.5" y="9.7" width="1.1" height="1.1"/><rect x="11.6" y="10.8" width="1.1" height="1.1"/><rect x="10.5" y="11.9" width="1.1" height="1.1"/></g><g fill="#6abe30"><rect x="1.5" y="9.4" width="1.7" height="1"/><rect x="12.8" y="10.5" width="1.7" height="1"/></g>'],
+  ["jungle_aura","aura","jungle",60,"叢林靈光",'<ellipse cx="8" cy="10" rx="11" ry="12" fill="#6abe30" opacity="0.2"/>','<g fill="#e8ff8a"><rect x="-2.8" y="3" width="1.4" height="1.4"/><rect x="17" y="5" width="1.4" height="1.4"/><rect x="-4.6" y="11" width="1.2" height="1.2"/><rect x="18.8" y="14" width="1.2" height="1.2"/><rect x="0" y="17.4" width="1.2" height="1.2"/></g>'],
+].map(([key,slot,ser,lv,name,d,t,body])=>({key,slot,ser,lv,name,body,draw:()=>d||"",top:()=>t||""}));
+GEAR.forEach(g=>{ g.ser="shop"; g.top=()=>""; });
+const ALL_GEAR=LV_GEAR.concat(GEAR);
+const LV_GEAR_MAX=Math.max(...LV_GEAR.map(g=>g.lv));   // 60：再上去改發兌換券
+function gearOf(key){ return ALL_GEAR.find(g=>g.key===key); }
+function ownsGear(key){ const g=gearOf(key); if(!g) return false;
+  return g.lv ? levelInfo().lv>=g.lv : !!(store.gear.owned||{})[key]; }
+// 某個等級「最完整」的樣子：每個欄位取目前解鎖中最新的一件
+function bestLevelLook(lv){ const look={};
+  LV_GEAR.forEach(g=>{ if(g.lv<=lv && (!look[g.slot] || gearOf(look[g.slot]).lv<=g.lv)) look[g.slot]=g.key; });
+  return look; }
+// 一整套：只穿這個系列的裝備（新手系列取到 Lv10 為止最完整的樣子）
+function seriesLook(ser){ const look={}, lv=levelInfo().lv;
+  LV_GEAR.forEach(g=>{ if(g.ser===ser && g.lv<=lv && (!look[g.slot] || gearOf(look[g.slot]).lv<=g.lv)) look[g.slot]=g.key; });
+  return look; }
+// 舊進度轉換（只跑一次）：先穿上目前等級最完整的一套，學生在商店自己選過的配件優先保留
+(function migrateGear(){
+  if(store.gear.v>=2) return;
+  const old=store.gear.equipped||{}, look=bestLevelLook(levelInfo().lv);
+  Object.keys(old).forEach(sl=>{ if(old[sl] && gearOf(old[sl])) look[sl]=old[sl]; });
+  store.gear.equipped=look; store.gear.v=2;
+  // 已經過了 Lv61 的學生，那幾級當時什麼都沒拿到：補發兌換券（最多補到商店還沒買的件數）
+  const owed=Math.max(0,levelInfo().lv-LV_GEAR_MAX), left=GEAR.filter(g=>!(store.gear.owned||{})[g.key]).length;
+  if(owed) store.gear.tickets=Math.min(owed,left);
+  saveStore();
+})();
 let TRYON=null;   // 商店試穿中的 {slot,key}：還沒買也先穿上去看，這是最有效的購買動機
-function equippedDraw(slot){
-  if(TRYON && TRYON.slot===slot){ const t=gearOf(TRYON.key); return t?t.draw():""; }
-  const k=((store.gear||{}).equipped||{})[slot]; const g=k&&gearOf(k); return g?g.draw():"";
-}
-function buddySVG(mood){
-  const lv=Math.min((typeof levelInfo==='function'?levelInfo().lv:1),80);
-  let body={1:"#3a9d5d",2:"#3a7bd0",3:"#8a4fd0",4:"#2bb3c8",5:"#f0b81e",6:"#1f8a70",7:"#dfe6ee",8:"#6a3fd4",9:"#d63a1f",10:"#ffcf33"}[Math.min(lv,10)];
+function buddySVG(mood, look){
+  // 指定 look（衣櫃縮圖、整套預覽）就照畫：不套試穿、也不檢查有沒有解鎖（鎖住的衣服縮圖才看得出長相）
+  const lv=levelInfo().lv, eqd=look||store.gear.equipped||{};
+  const eq=sl=>{ if(!look && TRYON && TRYON.slot===sl) return gearOf(TRYON.key);
+    const k=eqd[sl]; return k && (look || ownsGear(k)) ? gearOf(k) : null; };
+  const o=eq('outfit')||gearOf('L1_outfit');
+  const G={}; ['head','face','hand','back','deco','aura'].forEach(sl=>G[sl]=eq(sl));
+  const d=sl=>G[sl]?G[sl].draw():"", t=sl=>G[sl]?G[sl].top():"";
   const eyes = mood==='sad'
     ? '<rect x="5" y="4" width="1.4" height="1.4"/><rect x="9.6" y="4" width="1.4" height="1.4"/><rect x="12.2" y="3" width="1.5" height="2.2" fill="#7ec8ff"/>'
     : '<rect x="5" y="4" width="1.4" height="1.4"/><rect x="9.6" y="4" width="1.4" height="1.4"/>';
@@ -1399,151 +1563,17 @@ function buddySVG(mood){
   const arms = mood==='happy'
     ? '<rect x="2" y="8.5" width="2.3" height="3" fill="#f1c79b"/><rect x="11.7" y="8.5" width="2.3" height="3" fill="#f1c79b"/>'
     : '<rect x="2" y="11" width="2.3" height="4" fill="#f1c79b"/><rect x="11.7" y="11" width="2.3" height="4" fill="#f1c79b"/>';
-  // 披風：等級越高越華麗
-  const capeColor={3:"#b53225",4:"#b53225",5:"#ffce3d",6:"#12b48c",7:"#efe3a8",8:"#8a63e8",9:"#ff5a2a",10:"#ffde59"}[lv];
-  let cape = lv>=3 ? '<rect x="2.3" y="8" width="11.4" height="8" fill="'+capeColor+'"/>' : '';
-  // 頭飾 / 冠
-  let head='';
-  if(lv>=10) head='<rect x="3.4" y="-1.6" width="9.2" height="2.4" fill="#ffd11a"/><rect x="3.4" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="8.6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="11.2" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6.3" y="-5.6" width="1" height="1" fill="#e23b3b"/><rect x="9.3" y="-5.6" width="1" height="1" fill="#e23b3b"/><rect x="7.5" y="-1" width="1.6" height="1.4" fill="#3fd0e0"/>';
-  else if(lv===9) head='<rect x="4" y="-1.4" width="8" height="2.2" fill="#ffcf33"/><rect x="4" y="-3.4" width="1.8" height="2.2" fill="#ffcf33"/><rect x="7.1" y="-4" width="1.8" height="2.6" fill="#ffcf33"/><rect x="10.2" y="-3.4" width="1.8" height="2.2" fill="#ffcf33"/><rect x="7.4" y="-1" width="1.2" height="1.2" fill="#e23b3b"/><rect x="2" y="-2.6" width="1.5" height="2.2" fill="#c0392b"/><rect x="1.2" y="-4.4" width="1.5" height="2.2" fill="#c0392b"/><rect x="12.5" y="-2.6" width="1.5" height="2.2" fill="#c0392b"/><rect x="13.3" y="-4.4" width="1.5" height="2.2" fill="#c0392b"/>';
-  else if(lv===8) head='<rect x="4" y="-1.4" width="8" height="2" fill="#b89cff"/><rect x="7.2" y="-4.4" width="1.6" height="1.6" fill="#ffe066"/><rect x="7.6" y="-5" width="0.8" height="2.8" fill="#ffe066"/><rect x="6.6" y="-3.9" width="2.8" height="0.8" fill="#ffe066"/>';
-  else if(lv===7) head='<rect x="4" y="-1.4" width="8" height="2" fill="#cfd6e0"/><rect x="4" y="-3" width="1.6" height="1.8" fill="#e8eef5"/><rect x="7.2" y="-3.3" width="1.6" height="2.1" fill="#e8eef5"/><rect x="10.4" y="-3" width="1.6" height="1.8" fill="#e8eef5"/><rect x="7.4" y="-4" width="1.2" height="1.2" fill="#ffe066"/>';
-  else if(lv===6) head='<rect x="3.6" y="-1" width="8.8" height="2.2" fill="#2aa88a"/><rect x="3.6" y="-1" width="8.8" height="0.8" fill="#5fd6bf"/><rect x="2.2" y="-2.4" width="1.4" height="2" fill="#0e6b54"/><rect x="1.4" y="-4" width="1.4" height="2" fill="#0e6b54"/><rect x="12.4" y="-2.4" width="1.4" height="2" fill="#0e6b54"/><rect x="13.2" y="-4" width="1.4" height="2" fill="#0e6b54"/>';
-  else if(lv===5) head='<rect x="4" y="-1.5" width="8" height="2" fill="#ffd83d"/><rect x="4" y="-3.2" width="1.8" height="2" fill="#ffd83d"/><rect x="7.1" y="-3.6" width="1.8" height="2.4" fill="#ffd83d"/><rect x="10.2" y="-3.2" width="1.8" height="2" fill="#ffd83d"/>';
-  else if(lv===4) head='<rect x="3.3" y="-1" width="9.4" height="3.5" fill="#2bb3c8"/><rect x="3.3" y="-1" width="9.4" height="1" fill="#7fe6f2"/>';
-  else if(lv===3) head='<rect x="2.3" y="-0.3" width="11.4" height="1.6" fill="#5a3414"/><rect x="4" y="-2.5" width="8" height="2.5" fill="#7a4a20"/>';
-  else if(lv===2) head='<rect x="3.5" y="0.9" width="9" height="1.4" fill="#d24b3e"/>';
-  // 光環（Lv7 起）
-  let halo = lv>=7 ? '<ellipse cx="8" cy="-3.4" rx="6.4" ry="1.7" fill="none" stroke="#ffe066" stroke-width="0.9"/>' : '';
-  // 翅膀（Lv8 星辰翼 / Lv9 火龍翼 / Lv10 天使金翼）
-  let wings='';
-  if(lv===8) wings='<rect x="-1" y="8" width="2.4" height="5" fill="#b0c4ff"/><rect x="-2.6" y="9" width="2.2" height="4" fill="#8aa0e8"/><rect x="-4" y="10" width="2" height="3" fill="#6a80d0"/><rect x="12.6" y="8" width="2.4" height="5" fill="#b0c4ff"/><rect x="14.4" y="9" width="2.2" height="4" fill="#8aa0e8"/><rect x="16" y="10" width="2" height="3" fill="#6a80d0"/>';
-  else if(lv===9) wings='<rect x="-1.2" y="7.5" width="2.6" height="6" fill="#ff7a2a"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#e23b3b"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#c0392b"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#ff7a2a"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#e23b3b"/><rect x="16.4" y="10" width="2" height="3.5" fill="#c0392b"/>';
-  else if(lv>=10) wings='<rect x="-1.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="-3.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="-5.2" y="9" width="2.2" height="4.5" fill="#ffd11a"/><rect x="12.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="14.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="16.4" y="9" width="2.2" height="4.5" fill="#ffd11a"/>';
-  // 光芒（Lv9 火光 / Lv10 金光十字放射）
-  let aura='';
-  if(lv===9) aura='<ellipse cx="8" cy="11" rx="9.5" ry="10.5" fill="#ff8a3a" opacity="0.16"/>';
-  else if(lv>=10) aura='<ellipse cx="8" cy="9" rx="11.5" ry="12.5" fill="#ffe680" opacity="0.2"/><g opacity="0.42" fill="#fff0a0"><rect x="7.5" y="-7" width="1" height="2.6"/><rect x="7.5" y="18.6" width="1" height="2.6"/><rect x="-6.4" y="8.6" width="2.6" height="1"/><rect x="19.8" y="8.6" width="2.6" height="1"/></g>';
-  // 劍（Lv4 起，越高越華麗）
-  let tool='';
-  if(lv>=10) tool='<rect x="14.2" y="-1" width="2" height="15" fill="#fff2b0"/><rect x="14.4" y="-3" width="1.6" height="2.5" fill="#ffffff"/><rect x="12.6" y="12.4" width="4.4" height="1.8" fill="#ffd11a"/><rect x="13.4" y="13" width="0.8" height="3" fill="#ffd11a"/><rect x="16.2" y="13" width="0.8" height="3" fill="#ffd11a"/>';
-  else if(lv===9) tool='<rect x="14" y="1" width="1.8" height="12.5" fill="#ff7a2a"/><rect x="14.1" y="-1.2" width="1.6" height="2.6" fill="#ffcf33"/><rect x="12.8" y="12.4" width="4" height="1.6" fill="#8a3a1a"/>';
-  else if(lv===8) tool='<rect x="14" y="1.4" width="1.8" height="12" fill="#b89cff"/><rect x="12.8" y="-0.1" width="4.2" height="2.2" fill="#e0d0ff"/><rect x="14.2" y="-1.6" width="1.4" height="1.8" fill="#ffe066"/>';
-  else if(lv>=6) tool='<rect x="14" y="2.5" width="1.6" height="11" fill="#dfe6ee"/><rect x="13" y="1.2" width="3.6" height="2" fill="#9fe0ee"/><rect x="13.2" y="12.6" width="3.2" height="1.4" fill="#8a6a3a"/>';
-  else if(lv>=4) tool='<rect x="13.6" y="4" width="1.5" height="9" fill="#c8d0d4"/><rect x="12.6" y="3" width="3.5" height="2.4" fill="#3fd0e0"/>';
-  // v56 系列造型（Lv11–30）：每系列一套基底、每級疊一件明顯配件
-  let extra='';
-  if(lv>=11){
-    const sr=Math.ceil((lv-10)/5), st=sr>10?5:(lv-11)%5+1;   // sr11+（Lv61 起）還沒有美術：固定穿叢林完整版，不要每 5 級倒退回第一階   // sr: 1巫師 2機甲 3星靈 4創世神；st: 系列內 1..5
-    head=''; halo=''; wings=''; aura=''; tool=''; cape='';
-    if(sr===1){ // 巫師：紫袍 → +尖帽 → +星星法杖 → +漂浮符文 → +星光粒子
-      body="#7b3fd4";
-      cape='<rect x="2.3" y="8" width="11.4" height="8" fill="#5a2ea6"/>';
-      extra+='<rect x="3.2" y="14.6" width="9.6" height="3.6" fill="#5a2ea6"/><rect x="3.2" y="14.6" width="9.6" height="0.8" fill="#9a6fe8"/><rect x="6.8" y="10" width="2.4" height="0.9" fill="#ffe066"/>';   // 長袍下擺＋腰帶星
-
-      if(st>=2) head='<rect x="2.8" y="-0.8" width="10.4" height="1.8" fill="#5a2ea6"/><rect x="4.8" y="-3.2" width="6.4" height="2.6" fill="#7b3fd4"/><rect x="6.4" y="-5.6" width="3" height="2.6" fill="#5a2ea6"/><rect x="9.2" y="-2.4" width="1.3" height="1.3" fill="#ffe066"/>';
-      if(st>=3) tool='<rect x="14.2" y="-2" width="1.5" height="16" fill="#8a5a2a"/><rect x="13.2" y="-4.4" width="3.4" height="2.8" fill="#ffe066"/><rect x="14.2" y="-5.4" width="1.4" height="1.2" fill="#fff2b0"/>';
-      if(st>=4) extra+='<g fill="#c9a2ff"><rect x="-3.4" y="2.5" width="1.8" height="1.8"/><rect x="-5" y="8.5" width="1.5" height="1.5"/><rect x="18" y="3.5" width="1.8" height="1.8"/><rect x="19.6" y="9.5" width="1.5" height="1.5"/><rect x="-2" y="14" width="1.3" height="1.3"/><rect x="17" y="14.5" width="1.3" height="1.3"/></g>';
-      if(st>=5){ aura='<ellipse cx="8" cy="10" rx="10.5" ry="11.5" fill="#b78aff" opacity="0.18"/>';
-        extra+='<g fill="#fff2b0"><rect x="0" y="-5" width="1.1" height="1.1"/><rect x="15" y="-6" width="1.1" height="1.1"/><rect x="-4.6" y="17" width="1.1" height="1.1"/><rect x="19.5" y="16" width="1.1" height="1.1"/></g>'; }
-    } else if(sr===2){ // 機甲（鐵巨人風）：鐵甲身 → +鐵盔發光眼 → +肩甲 → +手臂炮 → +全身燈條
-      body="#8a97a8";
-      extra+='<rect x="6.8" y="9.5" width="2.4" height="2.4" fill="#3fd0e0"/>';   // 胸口能量核
-      if(st>=2) head='<rect x="3.4" y="-1.6" width="9.2" height="2.6" fill="#6e7a8a"/><rect x="3.4" y="0.4" width="1.4" height="2.4" fill="#6e7a8a"/><rect x="11.2" y="0.4" width="1.4" height="2.4" fill="#6e7a8a"/><rect x="4.6" y="3.4" width="6.8" height="1.9" fill="#3fd0e0" opacity="0.75"/>';
-      if(st>=3) extra+='<rect x="1.6" y="7.4" width="3.4" height="2.4" fill="#6e7a8a"/><rect x="11" y="7.4" width="3.4" height="2.4" fill="#6e7a8a"/><rect x="1.6" y="7.4" width="3.4" height="0.8" fill="#aab6c4"/><rect x="11" y="7.4" width="3.4" height="0.8" fill="#aab6c4"/>';
-      if(st>=4) tool='<rect x="13.6" y="8.8" width="4.6" height="3.4" fill="#5a6572"/><rect x="17.2" y="9.6" width="1.6" height="1.8" fill="#22303c"/><rect x="14.2" y="9.6" width="2.6" height="1.8" fill="#3fd0e0"/>';
-      if(st>=5){ aura='<ellipse cx="8" cy="10" rx="10.5" ry="11.5" fill="#3fd0e0" opacity="0.14"/>';
-        extra+='<g fill="#7fe6f2"><rect x="4.6" y="8.6" width="0.9" height="5.6"/><rect x="10.5" y="8.6" width="0.9" height="5.6"/><rect x="5.2" y="15.6" width="0.9" height="3.6"/><rect x="9.9" y="15.6" width="0.9" height="3.6"/></g>'; }
-    } else if(sr===3){ // 星靈：星空身體 → +星塵披風 → +星翼 → +頭頂星座 → +流星環繞
-      body="#2c3d9e";
-      extra+='<g fill="#cfe0ff"><rect x="5.2" y="9.4" width="1" height="1"/><rect x="9.6" y="10.6" width="1" height="1"/><rect x="7.2" y="12.8" width="1" height="1"/></g>';
-      if(st>=2){ cape='<rect x="1.6" y="7.6" width="12.8" height="8.8" fill="#7f9aff"/><g fill="#eaf1ff"><rect x="2.4" y="9" width="0.9" height="0.9"/><rect x="12.7" y="10.2" width="0.9" height="0.9"/><rect x="2.8" y="13.4" width="0.9" height="0.9"/><rect x="12.3" y="14" width="0.9" height="0.9"/></g>';
-        extra+='<g fill="#cfe0ff"><rect x="-2.6" y="6" width="1.3" height="1.3"/><rect x="17.4" y="7" width="1.3" height="1.3"/></g>'; }
-      if(st>=3) wings='<rect x="-1.2" y="7.5" width="2.6" height="6" fill="#cfe0ff"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#9fb8ff"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#6a86e8"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#cfe0ff"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#9fb8ff"/><rect x="16.4" y="10" width="2" height="3.5" fill="#6a86e8"/>';
-      if(st>=4) head='<g fill="#fff2b0"><rect x="3.6" y="-4.4" width="1.3" height="1.3"/><rect x="7.4" y="-6" width="1.3" height="1.3"/><rect x="11.2" y="-4.4" width="1.3" height="1.3"/></g><g fill="#9fb8ff" opacity="0.8"><rect x="4.9" y="-3.6" width="2.5" height="0.6"/><rect x="8.7" y="-4.8" width="2.5" height="0.6"/></g>';
-      if(st>=5){ aura='<ellipse cx="8" cy="9" rx="11" ry="12" fill="#7f9aff" opacity="0.16"/>';
-        extra+='<g><rect x="-5.6" y="0.5" width="3.6" height="1" fill="#fff2b0" transform="rotate(-24 -5.6 .5)"/><rect x="17.6" y="13" width="3.6" height="1" fill="#fff2b0" transform="rotate(-24 17.6 13)"/></g>'; }
-    } else if(sr===4){ // 創世神：金身 → +彩虹光環 → +金翼 → +皇冠 → +全身放射金光
-      body="#ffcf33";
-      cape='<rect x="2.3" y="8" width="11.4" height="8" fill="#ffde59"/>';
-      extra+='<rect x="4" y="8" width="8" height="1" fill="#fff2b0"/>';
-      if(st>=2) halo='<ellipse cx="8" cy="-3.8" rx="7.6" ry="2.1" fill="none" stroke="#e23b3b" stroke-width="0.7"/><ellipse cx="8" cy="-3.8" rx="6.4" ry="1.7" fill="none" stroke="#2bb35a" stroke-width="0.7"/><ellipse cx="8" cy="-3.8" rx="5.2" ry="1.3" fill="none" stroke="#3a7bd0" stroke-width="0.7"/>';
-      if(st>=3) wings='<rect x="-1.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="-3.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="-5.2" y="9" width="2.2" height="4.5" fill="#ffd11a"/><rect x="12.6" y="6.5" width="3" height="8" fill="#fff2b0"/><rect x="14.6" y="7.5" width="2.4" height="6.5" fill="#ffe680"/><rect x="16.4" y="9" width="2.2" height="4.5" fill="#ffd11a"/>';
-      if(st>=4) head='<rect x="3.4" y="-1.6" width="9.2" height="2.4" fill="#ffd11a"/><rect x="3.4" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="8.6" y="-4.8" width="1.8" height="3.4" fill="#ffd11a"/><rect x="11.2" y="-4" width="2" height="2.6" fill="#ffd11a"/><rect x="6.3" y="-5.6" width="1" height="1" fill="#e23b3b"/><rect x="9.3" y="-5.6" width="1" height="1" fill="#3a7bd0"/><rect x="7.5" y="-1" width="1.6" height="1.4" fill="#3fd0e0"/>';
-      if(st>=5){ aura='<ellipse cx="8" cy="9" rx="12" ry="13" fill="#ffe680" opacity="0.24"/><g opacity="0.5" fill="#fff0a0"><rect x="7.5" y="-7.5" width="1" height="3"/><rect x="7.5" y="18.6" width="1" height="3"/><rect x="-6.8" y="8.6" width="3" height="1"/><rect x="19.8" y="8.6" width="3" height="1"/><rect x="-4" y="-3.6" width="2.4" height="1" transform="rotate(45 -4 -3.6)"/><rect x="17.6" y="-4.6" width="2.4" height="1" transform="rotate(-45 17.6 -4.6)"/></g>';
-        tool='<rect x="14.2" y="-1" width="2" height="15" fill="#fff2b0"/><rect x="14.4" y="-3" width="1.6" height="2.5" fill="#ffffff"/><rect x="12.6" y="12.4" width="4.4" height="1.8" fill="#ffd11a"/><rect x="13.4" y="13" width="0.8" height="3" fill="#ffd11a"/><rect x="16.2" y="13" width="0.8" height="3" fill="#ffd11a"/>'; }
-    } else if(sr===5){ // 熔岩礦工：工作服＋安全帽 → +礦鎬 → +礦石背包 → +岩漿裂紋 → +熔岩光暈
-      body="#6b4a2a";
-      extra+='<rect x="5.2" y="8" width="1.2" height="4.6" fill="#a87843"/><rect x="9.6" y="8" width="1.2" height="4.6" fill="#a87843"/><rect x="4" y="12.4" width="8" height="1.4" fill="#5a3a1a"/><rect x="7.2" y="12.6" width="1.6" height="1" fill="#c8a86a"/>';
-      head='<rect x="3.2" y="-1.4" width="9.6" height="2.4" fill="#ffc93d"/><rect x="4.6" y="-3.4" width="6.8" height="2.2" fill="#ffc93d"/><rect x="6.8" y="-3" width="2.4" height="2.4" fill="#fff2b0"/><rect x="7.4" y="-2.4" width="1.2" height="1.2" fill="#ffffff"/>';
-      if(st>=2) tool='<rect x="14" y="2.2" width="1.5" height="11" fill="#8a6238"/><rect x="11.6" y="0.4" width="6.4" height="1.7" fill="#aab6c4"/><rect x="11" y="1.2" width="1.4" height="1.8" fill="#8a97a8"/><rect x="17.2" y="1.2" width="1.4" height="1.8" fill="#8a97a8"/>';
-      if(st>=3) wings='<rect x="-1.9" y="8.1" width="6" height="7" fill="#3a2410"/><rect x="-1.6" y="8.4" width="5.4" height="6.4" fill="#c8a86a"/><rect x="-1.6" y="8.4" width="5.4" height="1.3" fill="#e8d0a0"/><rect x="-0.6" y="6.4" width="1.4" height="2.4" fill="#3a2410"/><g fill="#ff6a1a"><rect x="-0.8" y="10.4" width="2" height="2"/><rect x="1.6" y="11.9" width="1.8" height="1.8"/></g><rect x="-0.4" y="10.8" width="0.8" height="0.8" fill="#ffd83d"/>';
-      if(st>=4){ extra+='<g fill="#ff6a1a"><rect x="4.6" y="9.4" width="1" height="2.4"/><rect x="10.4" y="9.8" width="1" height="2"/><rect x="6.8" y="13.9" width="2.4" height="0.9"/></g><g fill="#ff9a3d"><rect x="-3.4" y="18.4" width="3.4" height="1.1"/><rect x="16" y="19" width="3.4" height="1.1"/></g>'; }
-      if(st>=5){ aura='<ellipse cx="8" cy="10" rx="10.5" ry="11.5" fill="#ff7a2a" opacity="0.18"/>';
-        extra+='<g fill="#ffd83d"><rect x="-2.2" y="2" width="1.3" height="1.3"/><rect x="17.2" y="4" width="1.3" height="1.3"/><rect x="-4.2" y="12" width="1.1" height="1.1"/><rect x="18.8" y="13.4" width="1.1" height="1.1"/><rect x="0.4" y="-4" width="1.1" height="1.1"/></g>'; }
-    } else if(sr===6){ // 烈焰君王：焰紅袍 → +火冠 → +火劍 → +火翼 → +烈焰放射
-      body="#d9421f";
-      cape='<rect x="2.3" y="8" width="11.4" height="8" fill="#ff7a2a"/><rect x="2.3" y="16" width="2.6" height="2.2" fill="#ff7a2a"/><rect x="6.4" y="16" width="2.6" height="3" fill="#e23b3b"/><rect x="10.9" y="16" width="2.6" height="2.2" fill="#ff7a2a"/>';
-      extra+='<rect x="6.4" y="9.4" width="3.2" height="1.3" fill="#ffd83d"/>';
-      head='<rect x="3.4" y="-1.2" width="9.2" height="2" fill="#c0392b"/><rect x="4.2" y="-3.8" width="1.8" height="2.8" fill="#ff7a2a"/><rect x="7.1" y="-5.2" width="1.8" height="4.2" fill="#ffd83d"/><rect x="10" y="-3.8" width="1.8" height="2.8" fill="#ff7a2a"/>';
-      if(st>=2) tool='<rect x="14" y="0" width="1.8" height="13" fill="#ff7a2a"/><rect x="14.2" y="-2.6" width="1.4" height="2.8" fill="#ffd83d"/><rect x="12.8" y="12.4" width="4.2" height="1.7" fill="#8a3a1a"/>';
-      if(st>=3) wings='<rect x="-1.2" y="7.5" width="2.6" height="6" fill="#ffd83d"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#ff7a2a"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#e23b3b"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#ffd83d"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#ff7a2a"/><rect x="16.4" y="10" width="2" height="3.5" fill="#e23b3b"/>';
-      if(st>=4) extra+='<g fill="#ff7a2a"><rect x="-2.6" y="18.2" width="3.6" height="1.4"/><rect x="15.6" y="18.8" width="3.6" height="1.4"/></g><g fill="#ffd83d"><rect x="-1.8" y="17" width="1.4" height="1.4"/><rect x="17" y="17.6" width="1.4" height="1.4"/><rect x="5.6" y="10.9" width="4.8" height="1.1"/></g>';
-      if(st>=5){ aura='<ellipse cx="8" cy="9" rx="11.5" ry="12.5" fill="#ff6a1a" opacity="0.22"/><g opacity="0.5" fill="#ffd83d"><rect x="7.5" y="-7.5" width="1" height="3"/><rect x="7.5" y="18.6" width="1" height="3"/><rect x="-6.8" y="8.6" width="3" height="1"/><rect x="19.8" y="8.6" width="3" height="1"/></g>';
-        extra+='<g fill="#fff2b0"><rect x="-3" y="3" width="1.2" height="1.2"/><rect x="17.6" y="2" width="1.2" height="1.2"/><rect x="-4.6" y="14" width="1.1" height="1.1"/><rect x="18.4" y="15.4" width="1.1" height="1.1"/></g>'; }
-    } else if(sr===7){ // 紅光機關師：鐵灰工裝＋能量核 → +紅光目鏡 → +齒輪背飾 → +電路紋 → +紅光力場
-      body="#4a5560";
-      extra+='<rect x="6.8" y="9.6" width="2.4" height="2.4" fill="#e23b3b"/><rect x="7.4" y="10.2" width="1.2" height="1.2" fill="#ff9a9a"/>';
-      head='<rect x="3.4" y="-1.4" width="9.2" height="2.2" fill="#5a6572"/><rect x="4.4" y="3.2" width="7.2" height="2.2" fill="#e23b3b" opacity="0.85"/><rect x="4.4" y="3.2" width="7.2" height="0.7" fill="#ff9a9a"/>';
-      if(st>=2) tool='<rect x="13.6" y="8.6" width="5" height="3.6" fill="#5a6572"/><rect x="13.6" y="8.6" width="5" height="1" fill="#8a97a8"/><rect x="18.2" y="9.4" width="1.8" height="2" fill="#e23b3b"/><rect x="14.4" y="12.2" width="1.8" height="2.4" fill="#4a5560"/>';
-      if(st>=3) wings='<g fill="#8a97a8"><rect x="-2.2" y="8.6" width="4.4" height="4.4"/><rect x="-3.2" y="9.6" width="6.4" height="2.4"/><rect x="-1.2" y="7.6" width="2.4" height="6.4"/><rect x="13.8" y="8.6" width="4.4" height="4.4"/><rect x="12.8" y="9.6" width="6.4" height="2.4"/><rect x="14.8" y="7.6" width="2.4" height="6.4"/></g><g fill="#e23b3b"><rect x="-0.6" y="10.2" width="1.2" height="1.2"/><rect x="15.4" y="10.2" width="1.2" height="1.2"/></g>';
-      if(st>=4) extra+='<g fill="#ff5a5a"><rect x="4.4" y="8.4" width="0.8" height="6.2"/><rect x="10.8" y="8.4" width="0.8" height="6.2"/><rect x="2.2" y="12" width="2" height="0.8"/><rect x="11.8" y="12" width="2" height="0.8"/><rect x="5.2" y="15.4" width="0.8" height="4.4"/><rect x="10" y="15.4" width="0.8" height="4.4"/></g>';
-      if(st>=5){ aura='<ellipse cx="8" cy="10" rx="11" ry="12" fill="#e23b3b" opacity="0.17"/>';
-        extra+='<g fill="#ffd0d0"><rect x="-3.6" y="4" width="1.3" height="1.3"/><rect x="18" y="3" width="1.3" height="1.3"/><rect x="-5" y="14" width="1.1" height="1.1"/><rect x="19.4" y="15" width="1.1" height="1.1"/></g>'; }
-    } else if(sr===8){ // 深海守衛：藍鱗甲 → +海貝冠 → +三叉戟 → +水流環繞 → +深海光暈
-      body="#2a7f9e";
-      extra+='<g fill="#5fc8e0"><rect x="4.6" y="9" width="1.4" height="1.4"/><rect x="7.3" y="9" width="1.4" height="1.4"/><rect x="10" y="9" width="1.4" height="1.4"/><rect x="5.9" y="10.8" width="1.4" height="1.4"/><rect x="8.6" y="10.8" width="1.4" height="1.4"/><rect x="4.6" y="12.6" width="1.4" height="1.4"/><rect x="7.3" y="12.6" width="1.4" height="1.4"/><rect x="10" y="12.6" width="1.4" height="1.4"/></g>';
-      head='<rect x="3.6" y="-1.2" width="8.8" height="2" fill="#1f6a86"/><rect x="5" y="-4.6" width="6" height="3.6" fill="#ffd6e8"/><rect x="6.1" y="-4.6" width="0.9" height="3.6" fill="#e8a8c8"/><rect x="8.6" y="-4.6" width="0.9" height="3.6" fill="#e8a8c8"/><rect x="7.2" y="-5.8" width="1.6" height="1.4" fill="#fff2b0"/>';
-      if(st>=2) tool='<rect x="14.2" y="1" width="1.5" height="13" fill="#c8a86a"/><rect x="12.3" y="-2.6" width="1.3" height="4.2" fill="#5fc8e0"/><rect x="14.3" y="-3.8" width="1.3" height="5.4" fill="#5fc8e0"/><rect x="16.3" y="-2.6" width="1.3" height="4.2" fill="#5fc8e0"/><rect x="12.3" y="1" width="5.3" height="1.3" fill="#7fe6f2"/>';
-      if(st>=3) wings='<rect x="0.4" y="5.6" width="2.6" height="3" fill="#1f6a86"/><rect x="-1.2" y="7" width="2.6" height="3.4" fill="#2a9fc8"/><rect x="-2.6" y="9" width="2.4" height="3" fill="#1f6a86"/><rect x="13" y="5.6" width="2.6" height="3" fill="#1f6a86"/><rect x="14.6" y="7" width="2.6" height="3.4" fill="#2a9fc8"/><rect x="16.2" y="9" width="2.4" height="3" fill="#1f6a86"/>';
-      if(st>=4) extra+='<g fill="#7fe6f2" opacity="0.85"><rect x="-3.4" y="4.4" width="3.8" height="1"/><rect x="-4.6" y="13.6" width="3.4" height="1"/><rect x="-3.4" y="16.4" width="3.8" height="1"/><rect x="15.6" y="4.4" width="3.8" height="1"/><rect x="16.8" y="13.6" width="3.4" height="1"/><rect x="15.6" y="16.4" width="3.8" height="1"/></g>';
-      if(st>=5){ aura='<ellipse cx="8" cy="10" rx="11" ry="12" fill="#2a9fc8" opacity="0.2"/>';
-        extra+='<g fill="#bff0fa"><rect x="-3.2" y="1" width="1.6" height="1.6"/><rect x="17.4" y="2.6" width="1.6" height="1.6"/><rect x="-4.6" y="15" width="1.2" height="1.2"/><rect x="18.6" y="16.4" width="1.2" height="1.2"/><rect x="0.6" y="-4.4" width="1.2" height="1.2"/></g>'; }
-    } else if(sr===9){ // 冰霜領主：冰甲肩片 → +冰晶冠 → +冰劍 → +霜翼 → +暴風雪
-      body="#6ec8e8";
-      extra+='<rect x="1.9" y="7.6" width="3.7" height="2.6" fill="#bff0fa"/><rect x="10.4" y="7.6" width="3.7" height="2.6" fill="#bff0fa"/><rect x="6.6" y="9.8" width="2.8" height="1.3" fill="#eaf8ff"/>';
-      head='<rect x="3.6" y="-1.2" width="8.8" height="2" fill="#4aa8cc"/><rect x="4.4" y="-4.2" width="1.6" height="3.2" fill="#bff0fa"/><rect x="7.2" y="-5.6" width="1.6" height="4.6" fill="#eaf8ff"/><rect x="10" y="-4.2" width="1.6" height="3.2" fill="#bff0fa"/>';
-      if(st>=2) tool='<rect x="13.7" y="0.3" width="2.4" height="13.1" fill="#2a7f9e"/><rect x="14" y="0.6" width="1.8" height="12.5" fill="#bff0fa"/><rect x="13.9" y="-2.1" width="2" height="3" fill="#2a7f9e"/><rect x="14.2" y="-1.8" width="1.4" height="2.6" fill="#eaf8ff"/><rect x="12.8" y="12.4" width="4.2" height="1.7" fill="#1f6a86"/>';
-      // 霜翼描深藍外緣，否則白翼疊在淺藍身體＋白光暈上會糊成一片
-      if(st>=3) wings='<g fill="#2a7f9e"><rect x="-1.6" y="7.1" width="3.4" height="6.8"/><rect x="-3.4" y="8.1" width="3" height="5.8"/><rect x="-4.8" y="9.6" width="2.8" height="4.3"/><rect x="12.2" y="7.1" width="3.4" height="6.8"/><rect x="14" y="8.1" width="3" height="5.8"/><rect x="16" y="9.6" width="2.8" height="4.3"/></g><rect x="-1.2" y="7.5" width="2.6" height="6" fill="#eaf8ff"/><rect x="-3" y="8.5" width="2.2" height="5" fill="#bff0fa"/><rect x="-4.4" y="10" width="2" height="3.5" fill="#7fd0e8"/><rect x="12.6" y="7.5" width="2.6" height="6" fill="#eaf8ff"/><rect x="14.4" y="8.5" width="2.2" height="5" fill="#bff0fa"/><rect x="16.4" y="10" width="2" height="3.5" fill="#7fd0e8"/>';
-      if(st>=4) extra+='<g fill="#eaf8ff"><rect x="-2.4" y="16.6" width="1.8" height="3.4"/><rect x="-4" y="17.8" width="1.6" height="2.2"/><rect x="16.6" y="16.6" width="1.8" height="3.4"/><rect x="18.4" y="17.8" width="1.6" height="2.2"/></g><g fill="#bff0fa"><rect x="5.6" y="10.6" width="1.2" height="1.2"/><rect x="9.2" y="12.2" width="1.2" height="1.2"/></g>';
-      if(st>=5){ aura='<ellipse cx="8" cy="9" rx="11.5" ry="12.5" fill="#5fc8e0" opacity="0.18"/>';
-        extra+='<g fill="#ffffff"><rect x="-3.2" y="0" width="1.4" height="1.4"/><rect x="16.8" y="1.6" width="1.4" height="1.4"/><rect x="-5" y="8" width="1.2" height="1.2"/><rect x="19" y="6" width="1.2" height="1.2"/><rect x="-2" y="16.4" width="1.2" height="1.2"/><rect x="17.6" y="17.4" width="1.2" height="1.2"/></g>'; }
-    } else { // 叢林獵者（sr10；sr11+ 暫用此造型，階段 2 補）：藤甲 → +獸首帽 → +弓 → +藤蔓 → +叢林靈光
-      body="#3f7a3a";
-      extra+='<g fill="#6abe30"><rect x="2.2" y="7.4" width="3.1" height="2.1"/><rect x="10.7" y="7.4" width="3.1" height="2.1"/></g><rect x="4" y="12.4" width="8" height="1.3" fill="#8a6238"/>';
-      head='<rect x="3.4" y="-1.6" width="9.2" height="2.6" fill="#8a6238"/><rect x="3.4" y="-3.8" width="2.4" height="2.4" fill="#a0713a"/><rect x="10.2" y="-3.8" width="2.4" height="2.4" fill="#a0713a"/><rect x="4" y="-3.3" width="1.2" height="1.2" fill="#5a3a1a"/><rect x="10.8" y="-3.3" width="1.2" height="1.2" fill="#5a3a1a"/><rect x="6.4" y="-2.8" width="3.2" height="1.5" fill="#a0713a"/>';
-      if(st>=2) tool='<rect x="14.8" y="0" width="1.4" height="14" fill="#8a6238"/><rect x="13.4" y="-0.8" width="1.8" height="2.2" fill="#a0713a"/><rect x="13.4" y="12.6" width="1.8" height="2.2" fill="#a0713a"/><rect x="13.1" y="1.2" width="0.7" height="11.6" fill="#e8e0c8"/>';
-      if(st>=3) wings='<rect x="-1.4" y="7.4" width="4.4" height="6.6" fill="#6b4a2a"/><rect x="-1.4" y="7.4" width="4.4" height="1.2" fill="#8a6238"/><g fill="#e8e0c8"><rect x="-0.6" y="5.2" width="0.9" height="2.6"/><rect x="0.8" y="4.6" width="0.9" height="3.2"/><rect x="2.2" y="5.2" width="0.9" height="2.6"/></g><g fill="#c8d0d4"><rect x="-0.8" y="4.4" width="1.3" height="1.1"/><rect x="0.6" y="3.8" width="1.3" height="1.1"/><rect x="2" y="4.4" width="1.3" height="1.1"/></g>';
-      if(st>=4) extra+='<g fill="#4a9a2a"><rect x="3.3" y="8.6" width="1.1" height="1.1"/><rect x="4.4" y="9.7" width="1.1" height="1.1"/><rect x="3.3" y="10.8" width="1.1" height="1.1"/><rect x="4.4" y="11.9" width="1.1" height="1.1"/><rect x="11.6" y="8.6" width="1.1" height="1.1"/><rect x="10.5" y="9.7" width="1.1" height="1.1"/><rect x="11.6" y="10.8" width="1.1" height="1.1"/><rect x="10.5" y="11.9" width="1.1" height="1.1"/></g><g fill="#6abe30"><rect x="1.5" y="9.4" width="1.7" height="1"/><rect x="12.8" y="10.5" width="1.7" height="1"/></g>';
-      if(st>=5){ aura='<ellipse cx="8" cy="10" rx="11" ry="12" fill="#6abe30" opacity="0.2"/>';
-        extra+='<g fill="#e8ff8a"><rect x="-2.8" y="3" width="1.4" height="1.4"/><rect x="17" y="5" width="1.4" height="1.4"/><rect x="-4.6" y="11" width="1.2" height="1.2"/><rect x="18.8" y="14" width="1.2" height="1.2"/><rect x="0" y="17.4" width="1.2" height="1.2"/></g>'; }
-    }
-  }
-  // 商店配件疊繪：手持物取代等級佩劍（學生自選優先），頭頂/背飾直接疊加
-  const eqHand=equippedDraw('hand'), eqHead=equippedDraw('head'), eqBack=equippedDraw('back'),
-        eqFace=equippedDraw('face'), eqAura=equippedDraw('aura');
-  if(eqHand) tool=eqHand;
-  const big = lv>=6 || !!(eqHand||eqHead||eqBack||eqFace||eqAura);   // 有配件就用大畫布，頭頂特效才不會被裁掉
+  // Lv5 以前的等級裝備是照小畫布畫的；穿了其他東西（翅膀、特效、商店配件）就換大畫布，才不會被裁掉
+  const big = lv>=6 || Object.values(G).some(g=>g && !(g.lv && g.lv<=5));
   const vb = big ? '-6 -8 28 31' : '0 -4 16 26';
   const w = big ? 90 : 60, h = big ? 96 : 98;
   return `<svg viewBox="${vb}" width="${w}" height="${h}" shape-rendering="crispEdges">
-    ${eqAura}${aura}${wings}${eqBack}${cape}
+    ${d('aura')}${d('back')}${o.draw()}
     <rect x="4" y="0" width="8" height="2.4" fill="#5a3a1a"/>
-    <rect x="4" y="2" width="8" height="6" fill="#f1c79b"/>${eyes}${mouth}${eqFace}
-    ${head}${halo}${eqHead}
-    <rect x="4" y="8" width="8" height="7" fill="${body}"/>${arms}
-    ${tool}${extra}
+    <rect x="4" y="2" width="8" height="6" fill="#f1c79b"/>${eyes}${mouth}${d('face')}
+    ${d('head')}
+    <rect x="4" y="8" width="8" height="7" fill="${o.body}"/>${arms}
+    ${d('hand')}${o.top()}${d('deco')}${t('deco')}${t('aura')}
     <rect x="5" y="15" width="2.6" height="5" fill="#3a5a8a"/><rect x="8.4" y="15" width="2.6" height="5" fill="#3a5a8a"/></svg>`;
 }
 function renderBuddy(mood){ const b=document.getElementById("buddy"); if(b) b.innerHTML='<div class="cwrap">'+buddySVG(mood||'idle')+'</div>'; }
@@ -2080,6 +2110,7 @@ function viewStats(){
     <div class="field full"><div class="lab">📦 單字寶箱（錯過的字，點可唸音）</div><div class="chips">${weakHTML}</div></div>
     <div class="field full"><div class="lab">🏅 成就</div>${achv}</div>
     <div class="navrow" style="margin-top:14px">
+      <button class="btn btn-grass" id="goWard">👕 衣櫃</button>
       <button class="btn btn-gold" id="goShop">🛒 商店（${store.coins}💰）</button></div>
     <div class="navrow">
       <button class="btn btn-wood" id="teach">👩‍🏫 老師：加單字</button></div>
@@ -2090,6 +2121,7 @@ function viewStats(){
   elView.querySelectorAll(".wchip").forEach(b=>b.onclick=()=>{ sClick(); speak(b.dataset.w); });
   document.getElementById("home").onclick=()=>{ sClick(); viewHome(); };
   document.getElementById("goShop").onclick=()=>{ sPlace(); viewShop(); };
+  document.getElementById("goWard").onclick=()=>{ sPlace(); viewWardrobe(); };
   document.getElementById("teach").onclick=()=>{ sClick(); viewTeacher(); };
   document.getElementById("chkUpd").onclick=()=>{ sClick(); checkUpdate(); };
   document.getElementById("reset").onclick=()=>{
@@ -2443,8 +2475,8 @@ function viewHelp(){
 function viewShop(){
   crumb("商店");
   const owned=(store.gear.owned||{}), eq=(store.gear.equipped||{});
-  const coins=store.coins||0;
-  const sel = S.shopSel && gearOf(S.shopSel) ? gearOf(S.shopSel) : null;
+  const coins=store.coins||0, tix=store.gear.tickets||0;
+  const sel = S.shopSel && GEAR.find(g=>g.key===S.shopSel) || null;
   TRYON = sel && !owned[sel.key] ? {slot:sel.slot, key:sel.key} : null;
 
   let panel;
@@ -2455,6 +2487,9 @@ function viewShop(){
     panel = `<div class="shopmsg"><b>${esc(sel.name)}</b>　已經有了</div>
       <button class="btn ${on?'btn-stone':'btn-grass'}" id="shopEquip" style="width:100%">
         ${on?'脫下來':'穿上去'}</button>`;
+  } else if(tix>0){
+    panel = `<div class="shopmsg"><b>${esc(sel.name)}</b>　${sel.price}💰</div>
+      <button class="btn btn-grass" id="shopTicket" style="width:100%">🎁 用兌換券免費換（剩 ${tix-1} 張）</button>`;
   } else if(coins>=sel.price){
     panel = `<div class="shopmsg"><b>${esc(sel.name)}</b>　${sel.price}💰</div>
       <button class="btn btn-gold" id="shopBuy" style="width:100%">💰 買下來（剩 ${coins-sel.price}）</button>`;
@@ -2467,7 +2502,7 @@ function viewShop(){
     const list = GEAR.filter(g=>g.slot===sl);
     if(!list.length) return "";
     const cells = list.map(g=>{
-      const has=!!owned[g.key], on=eq[sl]===g.key, poor=!has && coins<g.price;
+      const has=!!owned[g.key], on=eq[sl]===g.key, poor=!has && !tix && coins<g.price;
       return `<button class="gcell ${S.shopSel===g.key?'sel':''} ${poor?'poor':''}" data-k="${g.key}">
         <span class="gpic"><svg viewBox="${g.pv}" width="46" height="46" shape-rendering="crispEdges">${g.draw()}</svg></span>
         <span class="gname">${esc(g.name)}</span>
@@ -2478,12 +2513,12 @@ function viewShop(){
 
   elView.innerHTML=`<div class="card block">
     <div class="q-prompt">🛒 商店</div>
-    <div class="statline">你有 <b>${coins}</b> 💰</div>
+    <div class="statline">你有 <b>${coins}</b> 💰${tix?`　🎁 兌換券 <b>${tix}</b> 張`:""}</div>
     <div class="shoptop"><div class="shopbuddy">${buddySVG('happy')}</div>
       <div class="shoppanel">${panel}</div></div>
     ${slots}
     <div class="navrow"><button class="btn btn-stone" id="home">🏠 回首頁</button></div>
-    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚每題 +1</div></div>`;
+    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚每題 +1<br>Lv61 以後每升一級送一張兌換券</div></div>`;
 
   elView.querySelectorAll(".gcell").forEach(b=>b.onclick=()=>{
     sClick(); S.shopSel = (S.shopSel===b.dataset.k) ? null : b.dataset.k; viewShop();
@@ -2493,6 +2528,16 @@ function viewShop(){
     const on = eq[sel.slot]===sel.key;
     store.gear.equipped[sel.slot] = on ? null : sel.key;
     saveStore(); sPlace(); renderBuddy('happy'); viewShop();
+  };
+  const tixBtn=document.getElementById("shopTicket");
+  if(tixBtn) tixBtn.onclick=()=>{
+    if(!(store.gear.tickets>0)) return;
+    store.gear.tickets--;
+    store.gear.owned[sel.key]=1;
+    store.gear.equipped[sel.slot]=sel.key;
+    saveStore(); sWin(); confetti(); renderHUD(); renderBuddy('happy');
+    toast("🎁 換到了："+sel.name,"");
+    viewShop();
   };
   const buyBtn=document.getElementById("shopBuy");
   if(buyBtn) buyBtn.onclick=()=>{
@@ -2508,6 +2553,66 @@ function viewShop(){
   document.getElementById("home").onclick=()=>{ sClick(); TRYON=null; viewHome(); };
 }
 
+// ====== 衣櫃（v26）======
+// 小孩要「好找好搭」：上面一排分類（一鍵整套＋7 個部位），部位裡再按系列分小標題。
+// 點一下就穿上、再點一下脫掉（服裝不能脫，至少要穿一件）。
+// 還沒解鎖的等級裝備也灰灰的列出來、標 Lv —— 讓他知道再升幾級會拿到什麼。
+function viewWardrobe(){
+  crumb("衣櫃");
+  const tab=S.wardTab||"set", lv=levelInfo().lv, eq=store.gear.equipped;
+  const tabs=[["set","🧩 一鍵整套"]].concat(Object.keys(SLOT_NAME).map(k=>[k,SLOT_NAME[k]]))
+    .map(([k,n])=>`<button class="wtab ${tab===k?'on':''}" data-t="${k}">${n}</button>`).join("");
+  const thumb=g => g.slot==="outfit"     // 衣服單獨畫只是一塊色塊，穿在小人身上才看得出來
+    ? buddySVG('idle',{outfit:g.key}).replace(/width="\d+" height="\d+"/,'width="40" height="46"')
+    : `<svg class="fit" width="46" height="46" shape-rendering="crispEdges"><g>${g.draw()+g.top()}</g></svg>`;
+  let body;
+  if(tab==="set"){
+    const sers=Object.keys(SERIES).filter(k=>k!=="shop" && LV_GEAR.some(g=>g.ser===k && g.lv<=lv));
+    body=`<div class="grid">${sers.map(k=>`<button class="gcell setcell" data-set="${k}">
+      <span class="gpic">${buddySVG('idle',seriesLook(k)).replace(/width="\d+" height="\d+"/,'width="54" height="58"')}</span>
+      <span class="gname">${SERIES[k]}</span></button>`).join("")}</div>
+      <div class="hint">點一下就換上整套；之後可以到各部位再自己混搭</div>`;
+  } else {
+    const items=ALL_GEAR.filter(g=>g.slot===tab && (g.lv || store.gear.owned[g.key]));
+    // 照系列順序連續排（新手→巫師→…→商店），每格底下標系列名，不再每個系列各佔一排
+    const order=Object.keys(SERIES);
+    items.sort((a,b)=>order.indexOf(a.ser)-order.indexOf(b.ser) || (a.lv||0)-(b.lv||0));
+    const groups=items.length ? `<div class="grid">${items.map(g=>{
+        const has=ownsGear(g.key), on=eq[tab]===g.key;
+        return `<button class="gcell ${has?'':'lock'} ${on?'on':''}" data-k="${g.key}" ${has?'':'disabled'}>
+          <span class="gpic">${thumb(g)}</span><span class="gname">${esc(g.name)}</span>
+          <span class="gprice">${on?'✅ 穿著':has?SERIES[g.ser]:'🔒 Lv.'+g.lv}</span></button>`; }).join("")}</div>` : "";
+    const shopN=GEAR.filter(g=>g.slot===tab).length;
+    body = (groups || '<div class="shopmsg">這個部位還沒有東西</div>')
+      + (shopN?`<div class="hint">商店還有更多這個部位的裝備可以買</div>`:"");
+  }
+  elView.innerHTML=`<div class="card block">
+    <div class="q-prompt">👕 衣櫃</div>
+    <div class="shoptop"><div class="shopbuddy">${buddySVG('happy')}</div>
+      <div class="shoppanel"><div class="shopmsg">點一下穿上，再點一下脫掉</div></div></div>
+    <div class="wtabs">${tabs}</div>
+    ${body}
+    <div class="navrow"><button class="btn btn-gold" id="goShop">🛒 去商店</button>
+      <button class="btn btn-stone" id="home">🏠 回首頁</button></div></div>`;
+  // 縮圖自動對焦：每件裝備畫的位置不一樣（翅膀在兩側、皇冠在頭頂），量出範圍再放大
+  elView.querySelectorAll("svg.fit").forEach(svg=>{ try{ const b=svg.firstChild.getBBox();
+    const m=Math.max(b.width,b.height)/2+0.8, cx=b.x+b.width/2, cy=b.y+b.height/2;
+    svg.setAttribute("viewBox",`${cx-m} ${cy-m} ${2*m} ${2*m}`); }catch(e){ svg.setAttribute("viewBox","-6 -8 28 31"); } });
+  elView.querySelectorAll(".wtab").forEach(b=>b.onclick=()=>{ sClick(); S.wardTab=b.dataset.t; viewWardrobe(); });
+  elView.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{
+    const look=seriesLook(b.dataset.set);
+    Object.keys(SLOT_NAME).forEach(sl=>{ store.gear.equipped[sl]=look[sl]||null; });
+    saveStore(); sPlace(); renderBuddy('happy'); viewWardrobe(); });
+  elView.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+    const g=gearOf(b.dataset.k); if(!g || !ownsGear(g.key)) return;
+    const on=store.gear.equipped[g.slot]===g.key;
+    if(on && g.slot==="outfit") return;
+    store.gear.equipped[g.slot]= on ? null : g.key;
+    saveStore(); sClick(); renderBuddy('happy'); viewWardrobe(); });
+  document.getElementById("goShop").onclick=()=>{ sPlace(); viewShop(); };
+  document.getElementById("home").onclick=()=>{ sClick(); viewHome(); };
+}
+
 // ====== 上一頁（每一頁都有）======
 // 太一 2026-09-13：小孩常常點進某一頁就出不來，只能按「回首頁」從頭再走一次。
 // 做法：把「整頁切換」的那幾個 view 函式包一層，記下走過的路；頂列的 ← 按鈕往回退一步。
@@ -2520,6 +2625,7 @@ function wrapNav(name){
   if(typeof fn!=="function") return;
   window[name]=function(...a){
     inSub=false;
+    if(name!=="viewShop") TRYON=null;   // 商店試穿只在商店裡有效；按 ← 離開也要脫掉，不然沒買的東西會一直穿在身上
     if(!navBack){
       const sig=name+"|"+JSON.stringify(a)+"|"+(S&&S.uid||"");
       const top=NAV[NAV.length-1];
@@ -2532,7 +2638,7 @@ function wrapNav(name){
   };
 }
 ["viewHome","viewUnit","viewWrite","viewWordList","viewStats","viewClass",
- "viewExamLog","viewBackup","viewTeacher","viewHelp","viewShop"].forEach(wrapNav);
+ "viewExamLog","viewBackup","viewTeacher","viewHelp","viewShop","viewWardrobe"].forEach(wrapNav);
 // 闖關畫面不進歷史 —— 在題目中間按上一頁，應該回到單元頁，而不是退回上一題
 function wrapSub(name){
   const fn=window[name];
