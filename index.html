@@ -617,7 +617,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v24｜2026.11.22 11/23 比較級 6 字（taller、shorter）；VB p2–p12 排到 1/8";
+const APP_VER = "v25｜2026.12.03 修 Lv61 以後角色造型倒退";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -1434,7 +1434,7 @@ function buddySVG(mood){
   // v56 系列造型（Lv11–30）：每系列一套基底、每級疊一件明顯配件
   let extra='';
   if(lv>=11){
-    const sr=Math.ceil((lv-10)/5), st=(lv-11)%5+1;   // sr: 1巫師 2機甲 3星靈 4創世神；st: 系列內 1..5
+    const sr=Math.ceil((lv-10)/5), st=sr>10?5:(lv-11)%5+1;   // sr11+（Lv61 起）還沒有美術：固定穿叢林完整版，不要每 5 級倒退回第一階   // sr: 1巫師 2機甲 3星靈 4創世神；st: 系列內 1..5
     head=''; halo=''; wings=''; aura=''; tool=''; cape='';
     if(sr===1){ // 巫師：紫袍 → +尖帽 → +星星法杖 → +漂浮符文 → +星光粒子
       body="#7b3fd4";
