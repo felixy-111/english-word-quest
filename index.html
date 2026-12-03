@@ -628,7 +628,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v28｜2026.12.03 Lv61–80 新造型：暗影、虛空、屠龍騎士、龍神；成就可收合";
+const APP_VER = "v29｜2026.12.03 商店新增 24 件；兌換券只能換 200 以內";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -1021,7 +1021,7 @@ function levelRewards(from,to){
   let tickets=0, coins=0;
   for(let l=Math.max(from+1,TICKET_FROM); l<=to; l++){
     // 商店還有沒買的才給券；全部買齊就改給 50 金幣，券不會變成用不掉的廢紙
-    const left=GEAR.filter(g=>!store.gear.owned[g.key]).length - (store.gear.tickets||0);
+    const left=GEAR.filter(ticketable).length - (store.gear.tickets||0);
     if(left>0){ store.gear.tickets=(store.gear.tickets||0)+1; tickets++; }
     else { store.coins=(store.coins||0)+50; coins+=50; }
   }
@@ -1413,6 +1413,57 @@ const GEAR=[
       +['#e23b3b','#ff9a3d','#ffd83d','#6abe30','#3a7bd0','#8a63e8'].map((c,i)=>
         '<rect class="t'+(i%3+1)+'" x="'+(-9.5+i*0.5)+'" y="'+(13.4+i*1.05)+'" width="'+(9.5-i*0.5)+'" height="1.05" fill="'+c+'"/>').join('')
       +'</g>'},
+  // ── 2026-12-03 商店第二批（太一：兌換券只能換 200 以內，商品要多做）。
+  //    沒寫 pv 的會自動對焦縮圖。200 以內的給兌換券換，200 以上留給存金幣的目標。
+  {key:"jersey",  slot:"outfit", name:"足球球衣", price:120, body:"#e23b3b", draw:()=>"",
+    top:()=>'<rect x="4" y="8" width="8" height="1" fill="#fff"/><rect x="7" y="10" width="2" height="3" fill="#fff"/>'},
+  {key:"panda",   slot:"outfit", name:"熊貓裝",   price:160, body:"#f4f4f4", draw:()=>"",
+    top:()=>'<rect x="4" y="8" width="8" height="1.6" fill="#222"/><rect x="5.6" y="10.6" width="4.8" height="3.4" fill="#fff"/>'},
+  {key:"astro",   slot:"outfit", name:"太空衣",   price:280, body:"#eef2f6", draw:()=>"",
+    top:()=>'<rect x="6" y="9.4" width="4" height="2.4" fill="#3a7bd0"/><rect x="6.6" y="10" width="0.8" height="0.8" fill="#e23b3b"/><rect x="8.4" y="10" width="0.8" height="0.8" fill="#ffd83d"/><rect x="4" y="13.6" width="8" height="1" fill="#8a97a8"/>'},
+  {key:"dino",    slot:"outfit", name:"恐龍裝",   price:350, body:"#6abe30",
+    draw:()=>'<rect x="-3" y="13" width="7" height="2.4" fill="#4a9a2a"/><rect x="-5" y="14.4" width="2.4" height="1.4" fill="#4a9a2a"/>',
+    top:()=>'<rect x="5.6" y="9.6" width="4.8" height="4.6" fill="#d8f0a0"/>'},
+  {key:"cap",     slot:"head", name:"棒球帽",   price:60,
+    draw:()=>'<rect x="3.6" y="-1" width="8.8" height="2.4" fill="#3a7bd0"/><rect x="11" y="0.8" width="4" height="1" fill="#3a7bd0"/><rect x="7.4" y="-0.4" width="1.2" height="1" fill="#fff"/>'},
+  {key:"bunny",   slot:"head", name:"兔耳朵",   price:110,
+    draw:()=>'<g fill="#fff"><rect x="4.6" y="-5" width="1.8" height="5.4"/><rect x="9.6" y="-5" width="1.8" height="5.4"/></g><g fill="#ffb0c4"><rect x="5.1" y="-4.2" width="0.8" height="3.8"/><rect x="10.1" y="-4.2" width="0.8" height="3.8"/></g>'},
+  {key:"chefhat", slot:"head", name:"廚師帽",   price:130,
+    draw:()=>'<rect x="4" y="-4" width="8" height="3.6" fill="#fff"/><rect x="3.4" y="-5" width="3" height="2" fill="#fff"/><rect x="9.6" y="-5" width="3" height="2" fill="#fff"/><rect x="4.2" y="-0.6" width="7.6" height="1.6" fill="#fff"/><rect x="4.2" y="-0.6" width="7.6" height="0.5" fill="#d8d8d8"/>'},
+  {key:"santa",   slot:"head", name:"聖誕帽",   price:150,
+    draw:()=>'<rect x="4.4" y="-2.8" width="7" height="2.2" fill="#e23b3b"/><rect x="9" y="-4.4" width="3" height="1.8" fill="#e23b3b"/><rect x="12" y="-4" width="1.6" height="1.6" fill="#fff"/><rect x="3.4" y="-0.6" width="9.2" height="1.6" fill="#fff"/>'},
+  {key:"unicorn", slot:"head", name:"獨角獸角", price:320,
+    draw:()=>'<rect x="7.2" y="-1" width="1.6" height="1.4" fill="#ffd6e8"/><rect x="7.4" y="-2.6" width="1.2" height="1.8" fill="#ffd83d"/><rect x="7.6" y="-4" width="0.8" height="1.6" fill="#ffd83d"/><rect x="7.4" y="-2" width="1.2" height="0.5" fill="#ff9ad0"/>'},
+  {key:"nose",    slot:"face", name:"小丑鼻",   price:30,
+    draw:()=>'<rect x="7.2" y="5" width="1.6" height="1.4" fill="#e23b3b"/>'},
+  {key:"eyepatch",slot:"face", name:"海盜眼罩", price:70,
+    draw:()=>'<rect x="3.6" y="3" width="8.8" height="0.6" fill="#222"/><rect x="4.6" y="3.6" width="2.4" height="2.2" fill="#222"/>'},
+  {key:"heartglass",slot:"face",name:"愛心眼鏡",price:180,
+    draw:()=>'<g fill="#ff4a8a"><rect x="4.2" y="3.4" width="1.2" height="1"/><rect x="5.8" y="3.4" width="1.2" height="1"/><rect x="4.2" y="4.2" width="2.8" height="1"/><rect x="4.8" y="5.2" width="1.6" height="0.8"/><rect x="9" y="3.4" width="1.2" height="1"/><rect x="10.6" y="3.4" width="1.2" height="1"/><rect x="9" y="4.2" width="2.8" height="1"/><rect x="9.6" y="5.2" width="1.6" height="0.8"/><rect x="7" y="4.2" width="2" height="0.5"/></g>'},
+  {key:"ball",    slot:"hand", name:"籃球",     price:90,
+    draw:()=>'<rect x="13" y="8" width="4" height="4" fill="#ff8a2a"/><rect x="14.8" y="8" width="0.5" height="4" fill="#5a2a0a"/><rect x="13" y="9.8" width="4" height="0.5" fill="#5a2a0a"/>'},
+  {key:"umbrella",slot:"hand", name:"雨傘",     price:140,
+    draw:()=>'<rect x="14.6" y="1" width="0.8" height="12" fill="#5a3a1a"/><rect x="11.4" y="-1" width="7.2" height="2" fill="#3a7bd0"/><rect x="12.4" y="-2" width="5.2" height="1.2" fill="#3a7bd0"/><rect x="13.8" y="12.4" width="1.6" height="0.8" fill="#5a3a1a"/>'},
+  {key:"guitar",  slot:"hand", name:"吉他",     price:260,
+    draw:()=>'<rect x="14.2" y="1" width="0.9" height="7" fill="#5a3a1a"/><rect x="13.8" y="0" width="1.6" height="1.4" fill="#3a2410"/><rect x="12.6" y="8" width="4" height="4.4" fill="#c87a2a"/><rect x="14" y="9.4" width="1.2" height="1.2" fill="#3a2410"/>'},
+  {key:"laser",   slot:"hand", name:"雷射劍",   price:450,
+    draw:()=>'<rect x="14.2" y="-2" width="1.4" height="12" fill="#7fffb0"/><rect x="14.5" y="-2" width="0.8" height="12" fill="#e8fff0"/><rect x="13.9" y="10" width="2" height="3.4" fill="#8a97a8"/>'},
+  {key:"shell",   slot:"back", name:"烏龜殼",   price:120,
+    draw:()=>'<rect x="-1.6" y="7.6" width="5.4" height="7.6" fill="#3a7a2a"/><g fill="#8ac850"><rect x="-1" y="8.4" width="1.8" height="1.8"/><rect x="1.4" y="8.4" width="1.8" height="1.8"/><rect x="-1" y="11" width="1.8" height="1.8"/><rect x="1.4" y="11" width="1.8" height="1.8"/></g>'},
+  {key:"butterfly",slot:"back",name:"蝴蝶翅膀", price:190,
+    draw:()=>'<g fill="#ff9ad0"><rect x="-2.6" y="6" width="4" height="4"/><rect x="-1.6" y="10" width="3" height="3.4"/><rect x="14.6" y="6" width="4" height="4"/><rect x="14.6" y="10" width="3" height="3.4"/></g><g fill="#ffd83d"><rect x="-1.4" y="7.2" width="1.4" height="1.4"/><rect x="16" y="7.2" width="1.4" height="1.4"/></g>'},
+  {key:"bat",     slot:"back", name:"蝙蝠翅膀", price:230,
+    draw:()=>'<g fill="#3a2a4a"><rect x="-1" y="7" width="2.4" height="5"/><rect x="-3" y="6" width="2.2" height="5"/><rect x="-5" y="7" width="2.2" height="4"/><rect x="12.6" y="7" width="2.4" height="5"/><rect x="14.8" y="6" width="2.2" height="5"/><rect x="16.8" y="7" width="2.2" height="4"/><rect x="-4.4" y="11" width="1" height="1"/><rect x="-2.2" y="11" width="1" height="1"/><rect x="15.2" y="11" width="1" height="1"/><rect x="17.4" y="11" width="1" height="1"/></g>'},
+  {key:"medal",   slot:"deco", name:"金牌",     price:100, draw:()=>"",
+    top:()=>'<rect x="9.4" y="8" width="0.8" height="2" fill="#3a7bd0"/><rect x="10.4" y="8" width="0.8" height="2" fill="#e23b3b"/><rect x="9.4" y="10" width="1.8" height="1.8" fill="#ffd11a"/>'},
+  {key:"stickers",slot:"deco", name:"星星貼紙", price:50,  draw:()=>"",
+    top:()=>'<g fill="#ffd83d"><rect x="5" y="9" width="1.2" height="1.2"/><rect x="9.8" y="11.6" width="1.2" height="1.2"/><rect x="5.6" y="16.4" width="1" height="1"/></g>'},
+  {key:"fxsnow",  slot:"aura", name:"雪花飄飄", price:170,
+    draw:()=>'<g class="fx fxorbit"><g fill="#bfe6ff"><rect x="-3.6" y="2" width="1.4" height="1.4"/><rect x="18" y="4" width="1.4" height="1.4"/><rect x="-4.6" y="14" width="1.2" height="1.2"/><rect x="18.8" y="16" width="1.2" height="1.2"/><rect x="3" y="-5" width="1.2" height="1.2"/><rect x="12.4" y="20.6" width="1.2" height="1.2"/></g></g>'},
+  {key:"fxheart", slot:"aura", name:"愛心環繞", price:220,
+    draw:()=>'<g class="fx fxorbit"><g fill="#ff4a8a"><rect x="6.6" y="-4.6" width="1" height="1"/><rect x="8.2" y="-4.6" width="1" height="1"/><rect x="6.6" y="-3.8" width="2.6" height="1"/><rect x="7.3" y="-2.8" width="1.2" height="0.8"/><rect x="18.4" y="8" width="1" height="1"/><rect x="20" y="8" width="1" height="1"/><rect x="18.4" y="8.8" width="2.6" height="1"/><rect x="19.1" y="9.8" width="1.2" height="0.8"/><rect x="6.6" y="20.4" width="1" height="1"/><rect x="8.2" y="20.4" width="1" height="1"/><rect x="6.6" y="21.2" width="2.6" height="1"/><rect x="7.3" y="22.2" width="1.2" height="0.8"/><rect x="-5.2" y="8" width="1" height="1"/><rect x="-3.6" y="8" width="1" height="1"/><rect x="-5.2" y="8.8" width="2.6" height="1"/><rect x="-4.5" y="9.8" width="1.2" height="0.8"/></g></g>'},
+  {key:"fxnote",  slot:"aura", name:"音符跳跳", price:300,
+    draw:()=>'<g class="fx fxorbit"><g fill="#3a7bd0"><rect x="-3.6" y="3" width="0.6" height="3"/><rect x="-4.6" y="5.4" width="1.6" height="1.2"/><rect x="18.6" y="13" width="0.6" height="3"/><rect x="17.6" y="15.4" width="1.6" height="1.2"/></g><g fill="#8a63e8"><rect x="14" y="-3" width="0.6" height="3"/><rect x="13" y="-0.6" width="1.6" height="1.2"/><rect x="1.4" y="19" width="0.6" height="3"/><rect x="0.4" y="21.4" width="1.6" height="1.2"/></g></g>'},
 ];
 // ====== 衣櫃（v26）：等級造型拆成一件件裝備 ======
 // 太一 2026-12-03：原本等級造型是自動換整套、小孩不能選，Lv61 以後也沒有新造型。
@@ -1551,8 +1602,10 @@ const LV_GEAR=[
   ["dgod_head2","head","dgod",79,"龍神王冠",'<g fill="#f0e0b0"><rect x="2.4" y="-2" width="1.4" height="2"/><rect x="1.4" y="-3.8" width="1.4" height="2"/><rect x="0.6" y="-5.4" width="1.2" height="1.8"/><rect x="12.2" y="-2" width="1.4" height="2"/><rect x="13.2" y="-3.8" width="1.4" height="2"/><rect x="14.2" y="-5.4" width="1.2" height="1.8"/></g><rect x="4" y="-1.6" width="8" height="2" fill="#e6b422"/><rect x="4" y="-3.6" width="1.6" height="2" fill="#e6b422"/><rect x="7.2" y="-4.6" width="1.6" height="3" fill="#e6b422"/><rect x="10.4" y="-3.6" width="1.6" height="2" fill="#e6b422"/><rect x="7.4" y="-1.2" width="1.2" height="1.2" fill="#3fd0a0"/><rect x="4.4" y="-3.2" width="0.8" height="0.8" fill="#e23b3b"/><rect x="10.8" y="-3.2" width="0.8" height="0.8" fill="#e23b3b"/>'],
   ["dgod_aura","aura","dgod",80,"龍神金光",'<ellipse cx="8" cy="9" rx="12.5" ry="13.5" fill="#ffe680" opacity="0.24"/><ellipse cx="8" cy="9" rx="9.5" ry="10.5" fill="#3fd0a0" opacity="0.12"/><g opacity="0.55" fill="#fff0a0"><rect x="7.5" y="-8" width="1" height="3"/><rect x="7.5" y="19" width="1" height="3"/><rect x="-7.2" y="8.6" width="3" height="1"/><rect x="20.2" y="8.6" width="3" height="1"/></g>','<g fill="#3fd0a0"><rect x="-3.4" y="2" width="1.3" height="1.3"/><rect x="18" y="3" width="1.3" height="1.3"/><rect x="-4.6" y="15" width="1.2" height="1.2"/><rect x="19.2" y="16" width="1.2" height="1.2"/></g>'],
 ].map(([key,slot,ser,lv,name,d,t,body])=>({key,slot,ser,lv,name,body,draw:()=>d||"",top:()=>t||""}));
-GEAR.forEach(g=>{ g.ser="shop"; g.top=()=>""; });
+GEAR.forEach(g=>{ g.ser="shop"; g.top=g.top||(()=>""); });
 const ALL_GEAR=LV_GEAR.concat(GEAR);
+const TICKET_MAX=200;   // 兌換券只能換 200 金幣以內的（太一 12/3：貴的留給學生存金幣）
+const ticketable=g=>!(store.gear.owned||{})[g.key] && g.price<=TICKET_MAX;
 const TICKET_FROM=61;   // Lv61 起每級送兌換券（太一 12/3 定的；Lv61–80 補了美術後照送）
 function gearOf(key){ return ALL_GEAR.find(g=>g.key===key); }
 function ownsGear(key){ const g=gearOf(key); if(!g) return false;
@@ -1572,7 +1625,7 @@ function seriesLook(ser){ const look={}, lv=levelInfo().lv;
   Object.keys(old).forEach(sl=>{ if(old[sl] && gearOf(old[sl])) look[sl]=old[sl]; });
   store.gear.equipped=look; store.gear.v=2;
   // 已經過了 Lv61 的學生，那幾級當時什麼都沒拿到：補發兌換券（最多補到商店還沒買的件數）
-  const owed=Math.max(0,levelInfo().lv-TICKET_FROM+1), left=GEAR.filter(g=>!(store.gear.owned||{})[g.key]).length;
+  const owed=Math.max(0,levelInfo().lv-TICKET_FROM+1), left=GEAR.filter(ticketable).length;
   if(owed) store.gear.tickets=Math.min(owed,left);
   saveStore();
 })();
@@ -2524,7 +2577,7 @@ function viewShop(){
     panel = `<div class="shopmsg"><b>${esc(sel.name)}</b>　已經有了</div>
       <button class="btn ${on?'btn-stone':'btn-grass'}" id="shopEquip" style="width:100%">
         ${on?'脫下來':'穿上去'}</button>`;
-  } else if(tix>0){
+  } else if(tix>0 && sel.price<=TICKET_MAX){
     panel = `<div class="shopmsg"><b>${esc(sel.name)}</b>　${sel.price}💰</div>
       <button class="btn btn-grass" id="shopTicket" style="width:100%">🎁 用兌換券免費換（剩 ${tix-1} 張）</button>`;
   } else if(coins>=sel.price){
@@ -2539,11 +2592,11 @@ function viewShop(){
     const list = GEAR.filter(g=>g.slot===sl);
     if(!list.length) return "";
     const cells = list.map(g=>{
-      const has=!!owned[g.key], on=eq[sl]===g.key, poor=!has && !tix && coins<g.price;
+      const has=!!owned[g.key], on=eq[sl]===g.key, canTix=!has && tix>0 && g.price<=TICKET_MAX, poor=!has && !canTix && coins<g.price;
       return `<button class="gcell ${S.shopSel===g.key?'sel':''} ${poor?'poor':''}" data-k="${g.key}">
-        <span class="gpic"><svg viewBox="${g.pv}" width="46" height="46" shape-rendering="crispEdges">${g.draw()}</svg></span>
+        <span class="gpic">${gearThumb(g)}</span>
         <span class="gname">${esc(g.name)}</span>
-        <span class="gprice">${on?'✅ 穿著':has?'已有':g.price+'💰'}</span></button>`;
+        <span class="gprice">${on?'✅ 穿著':has?'已有':canTix?'🎁 可用券':g.price+'💰'}</span></button>`;
     }).join("");
     return `<div class="field full"><div class="lab">${SLOT_NAME[sl]}</div><div class="grid">${cells}</div></div>`;
   }).join("");
@@ -2555,8 +2608,9 @@ function viewShop(){
       <div class="shoppanel">${panel}</div></div>
     ${slots}
     <div class="navrow"><button class="btn btn-stone" id="home">🏠 回首頁</button></div>
-    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚每題 +1<br>Lv61 以後每升一級送一張兌換券</div></div>`;
+    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚每題 +1<br>Lv61 以後每升一級送一張兌換券（可換 ${TICKET_MAX}💰 以內的東西）</div></div>`;
 
+  fitThumbs(elView);
   elView.querySelectorAll(".gcell").forEach(b=>b.onclick=()=>{
     sClick(); S.shopSel = (S.shopSel===b.dataset.k) ? null : b.dataset.k; viewShop();
   });
@@ -2594,14 +2648,24 @@ function viewShop(){
 // 小孩要「好找好搭」：上面一排分類（一鍵整套＋7 個部位），部位裡再按系列分小標題。
 // 點一下就穿上、再點一下脫掉（服裝不能脫，至少要穿一件）。
 // 還沒解鎖的等級裝備也灰灰的列出來、標 Lv —— 讓他知道再升幾級會拿到什麼。
+// 縮圖：衣服單獨畫只是一塊色塊，穿在小人身上才看得出來；舊商品有手調的 pv 就照用
+function gearThumb(g){
+  if(g.slot==="outfit") return buddySVG('idle',{outfit:g.key}).replace(/width="\d+" height="\d+"/,'width="40" height="46"');
+  if(g.pv) return `<svg viewBox="${g.pv}" width="46" height="46" shape-rendering="crispEdges">${g.draw()}</svg>`;
+  return `<svg class="fit" width="46" height="46" shape-rendering="crispEdges"><g>${g.draw()+g.top()}</g></svg>`;
+}
+// 沒有 pv 的縮圖自動對焦：每件畫的位置不一樣（翅膀在兩側、皇冠在頭頂），量出範圍再放大
+function fitThumbs(root){
+  root.querySelectorAll("svg.fit").forEach(svg=>{ try{ const b=svg.firstChild.getBBox();
+    const m=Math.max(b.width,b.height)/2+0.8, cx=b.x+b.width/2, cy=b.y+b.height/2;
+    svg.setAttribute("viewBox",`${cx-m} ${cy-m} ${2*m} ${2*m}`); }catch(e){ svg.setAttribute("viewBox","-6 -8 28 31"); } });
+}
 function viewWardrobe(){
   crumb("衣櫃");
   const tab=S.wardTab||"set", lv=levelInfo().lv, eq=store.gear.equipped;
   const tabs=[["set","🧩 一鍵整套"]].concat(Object.keys(SLOT_NAME).map(k=>[k,SLOT_NAME[k]]))
     .map(([k,n])=>`<button class="wtab ${tab===k?'on':''}" data-t="${k}">${n}</button>`).join("");
-  const thumb=g => g.slot==="outfit"     // 衣服單獨畫只是一塊色塊，穿在小人身上才看得出來
-    ? buddySVG('idle',{outfit:g.key}).replace(/width="\d+" height="\d+"/,'width="40" height="46"')
-    : `<svg class="fit" width="46" height="46" shape-rendering="crispEdges"><g>${g.draw()+g.top()}</g></svg>`;
+  const thumb=gearThumb;
   let body;
   if(tab==="set"){
     const sers=Object.keys(SERIES).filter(k=>k!=="shop" && LV_GEAR.some(g=>g.ser===k && g.lv<=lv));
@@ -2631,10 +2695,7 @@ function viewWardrobe(){
     ${body}
     <div class="navrow"><button class="btn btn-gold" id="goShop">🛒 去商店</button>
       <button class="btn btn-stone" id="home">🏠 回首頁</button></div></div>`;
-  // 縮圖自動對焦：每件裝備畫的位置不一樣（翅膀在兩側、皇冠在頭頂），量出範圍再放大
-  elView.querySelectorAll("svg.fit").forEach(svg=>{ try{ const b=svg.firstChild.getBBox();
-    const m=Math.max(b.width,b.height)/2+0.8, cx=b.x+b.width/2, cy=b.y+b.height/2;
-    svg.setAttribute("viewBox",`${cx-m} ${cy-m} ${2*m} ${2*m}`); }catch(e){ svg.setAttribute("viewBox","-6 -8 28 31"); } });
+  fitThumbs(elView);
   elView.querySelectorAll(".wtab").forEach(b=>b.onclick=()=>{ sClick(); S.wardTab=b.dataset.t; viewWardrobe(); });
   elView.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{
     const look=seriesLook(b.dataset.set);
