@@ -131,7 +131,7 @@ OVERRIDE = {
     "choose": 30510,      # 預設 6483 是翻書，看不出在選
     "crayon": 4951,       # 查無單數；4951 一排蠟筆
     "drawing": 32518,     # 預設 11238 已經給 draw 用了；32518 是畫好的圖
-    "thing": 11318,       # 查無；11318 things（椅子、球、瓶子）
+    "thing": None,        # 2026-12-05 太一：11318（椅子、球、瓶子）太抽象，退回 emoji
     "grandma": 2243,      # grandma／grandmother 預設同一張，分開給
     "grandmother": 23709,
     "grandpa": 23718,     # 預設 2244 已經是 grandfather 的圖
