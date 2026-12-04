@@ -684,7 +684,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v32｜2026.12.05 聖誕介面（12/1–1/5 自動套用）；聖誕限定服裝延到 1/5";
+const APP_VER = "v33｜2026.12.05 首頁單元一次只顯示 5 天";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -1174,7 +1174,8 @@ function viewHome(){
   const past=us.filter(u=>u.id<today), now=us.filter(u=>u.id>=today);
   const pastMastered=past.reduce((a,u)=>a+unitProgress(u).mastered,0);
   const pastTotal=past.reduce((a,u)=>a+studentWords(u).length,0);
-  const cards=now.map(card).join("");
+  // 太一 12/5：排好的單元一次最多顯示 5 個，要看後面再按「再看後面 5 天」
+  const shown=S.homeShow||5, cards=now.slice(0,shown).map(card).join(""), more=now.length-shown;
   const doneHTML = past.length ? `
     <details class="donebox"><summary>📦 已完成 ${past.length} 天（${pastTotal} 個字 ‧ 💎精通 ${pastMastered}）　點開可以回去複習</summary>
       <div class="lesson-grid" style="margin-top:10px">${past.map(card).join("")}</div>
@@ -1210,6 +1211,7 @@ function viewHome(){
       <button class="btn btn-red" id="goWeak" style="width:100%">打開單字寶箱 ⛏️</button></div>`:""}
     <div class="home-sec"><div class="home-h">📚 選一個單元</div>
       ${cards?`<div class="lesson-grid">${cards}</div>`:'<div class="statline">今天以後還沒有排單字</div>'}
+      ${more>0?`<button class="btn btn-stone" id="moreUnits" style="width:100%;margin-top:8px">再看後面 ${Math.min(5,more)} 天（還有 ${more} 天）</button>`:""}
       ${doneHTML}</div>
     <div class="home-sec" style="margin-top:16px">
       <button class="btn btn-wood" id="goClass" style="width:100%;margin-bottom:8px">👨‍🏫 上課模式（老師帶）</button>
@@ -1228,6 +1230,8 @@ function viewHome(){
   });
   // 單元 id 是日期字串（"2026-09-04"），不能用 + 轉數字，會變成 NaN
   elView.querySelectorAll(".lesson-card").forEach(c=>c.onclick=()=>{ sPlace(); S.uid=c.dataset.uid; viewUnit(); });
+  const mu=document.getElementById("moreUnits");
+  if(mu) mu.onclick=()=>{ sClick(); S.homeShow=shown+5; viewHome(); };
   const gw=document.getElementById("goWeak"); if(gw) gw.onclick=()=>{ sClick(); startQuiz("spell", null); };
   document.getElementById("goClass").onclick=()=>{ sPlace(); viewClass(); };
   document.getElementById("goStats").onclick=()=>{ sClick(); viewStats(); };
