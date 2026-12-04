@@ -628,7 +628,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v30｜2026.12.03 聖誕限定服裝（10 元）；熊貓、太空人、恐龍改成布偶裝";
+const APP_VER = "v31｜2026.12.04 劍橋 Starters 考前 102 字（12/6–1/3），原排程順延到 1/25 起";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -1182,7 +1182,7 @@ function viewHome(){
 // ====== 抄寫單（練習本用）======
 // 一個日期單元＝當天要寫的字（CS3 是 5 個，M1 課本 9 月是 8 個、10/1 起 6 個），全部都要寫，不是只挑錯的。
 // 進度存在 store.write[unitId].done[word]。
-const POS_ZH={"n.":"名詞","v.":"動詞","adj.":"形容詞","adv.":"副詞","aux.":"助動詞","num.":"數字","prep.":"介系詞","pron.":"代名詞"};
+const POS_ZH={"n.":"名詞","v.":"動詞","adj.":"形容詞","adv.":"副詞","aux.":"助動詞","num.":"數字","prep.":"介系詞","pron.":"代名詞","phr.":"片語","interj.":"感嘆詞"};
 function todayKey(){ return new Date().toLocaleDateString('en-CA'); }
 function wordOf(uid,w){ const u=unitById(uid); return u && u.words.find(x=>x.w===w); }
 

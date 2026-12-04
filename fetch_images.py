@@ -121,6 +121,48 @@ OVERRIDE = {
     "clothes": 7233,     # 預設 3402 是一塊布料
     "glasses": 3329,     # 預設 2356 是高腳杯
     "children": 7178,    # 預設 2485 跟 child 同一張（只有一個男孩）
+    # ── 劍橋 Starters 考前 102 字（2026-12-04）。候選圖逐張看過後指定：
+    "who": 9853,          # 預設 9080 是世界衛生組織 WHO 的旗子
+    "which": 7075,        # 查無；7075 三顆色球上面一個問號（哪一個）
+    "how old": 7072,      # 查無；7072 人＋生日蛋糕＋問號（age / how old are you?）
+    "whose": 32743,       # 查無；32743 whose is it?
+    "put": 32757,         # 預設 5447 是把東西丟進盤子（drop）
+    "funny": 24733,       # 預設 8593 寫著西班牙文笑聲 JA JA
+    "choose": 30510,      # 預設 6483 是翻書，看不出在選
+    "crayon": 4951,       # 查無單數；4951 一排蠟筆
+    "drawing": 32518,     # 預設 11238 已經給 draw 用了；32518 是畫好的圖
+    "thing": 11318,       # 查無；11318 things（椅子、球、瓶子）
+    "grandma": 2243,      # grandma／grandmother 預設同一張，分開給
+    "grandmother": 23709,
+    "grandpa": 23718,     # 預設 2244 已經是 grandfather 的圖
+    "candy": 22182,       # 預設 2686 只有一顆白色糖果輪廓
+    "tablet": 28099,      # 預設 9165 像筆電
+    "balloon": 8313,      # 預設 2407 是熱氣球
+    "hooray": 6969,       # 查無；6969 開心慶祝的孩子
+    "baseball cap": 2411, # 查無；2411 紅色棒球帽
+    "shorts": 13638,      # 查無；13638 short trousers
+    "apartment": 35655,   # 預設 8491 是一棟小房子，35655 才是公寓大樓
+    "bat": 8501,          # 預設 2903 是蝙蝠；這裡是球棒
+    "store": 35695,       # 預設 9117 空白店面輪廓
+    "scary": 10261,       # 查無；10261 被鬼嚇到
+    "teddy": 4945,        # 查無；4945 teddy bear
+    "wave": 21793,        # 預設 4706 是海浪；這裡是揮手
+    "grape": 34120,       # 查無單數；34120 紫葡萄
+    "sausage": 3280,      # 預設 6647 是熱狗
+    "board game": 32580,  # 查無；32580 board games
+    "skateboarding": 9020,# 查無；9020 小孩踩滑板
+    "fishing": 35235,     # 預設 11339 已經給 fish 用了；35235 是人在釣魚
+    "bookshop": 2941,     # bookstore 用的是 6550，換一張
+    "complete": 37405,    # 預設 5455 是圓餅 4/4；Starters 的 complete 是「完成（題目）」
+    "go to bed": 6027,    # go to bed／go to sleep 預設同一張，分開給
+    "go to sleep": 4553,
+    "angry": 21820,
+    # 抽象字、口語：ARASAAC 只有會教錯或看不懂的圖，退回 emoji
+    "what": None, "where": None, "nice": None, "great": None, "fantastic": None,
+    "cool": None,         # 預設是「降溫」
+    "well done": None,    # 預設搜到牛排（全熟）
+    "about": None, "end": None, "get": None, "closed": None, "double": None, "silly": None,
+    "me too": None, "would like": None, "pardon": None, "let's": None, "don't worry": None,
 }
 # img/big.png 是手工合成的大小對比圖 —— ARASAAC 沒有小三看得懂的「大的」
 # （不是紅方框比大小就是 XL 吊牌）。腳本會跳過已存在的檔，不會蓋掉手工圖。
