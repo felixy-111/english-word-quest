@@ -20,6 +20,10 @@ HERE  = os.path.dirname(os.path.abspath(__file__))
 AUDIO = os.path.join(HERE, "audio")
 VOICE = "Tom (Enhanced)"     # 太一 2026-09-13 定案
 RATE  = "150"                # wpm
+# 片語（w 有空格）另外放慢：Tom 唸片語會把字連成一串（in front of 只有 0.62 秒，學生反映太快，
+# 2026-12-06）。量過整庫：片語平均每秒 3.6 個音節、單字 2.3 個；atempo 0.70 拉到跟單字差不多。
+# 不用 say -r：Enhanced 語音幾乎不理語速參數（Starters App 2026-11-29 實測）。
+PHRASE_TEMPO = 0.70
 
 # 某些字用 Tom 唸起來不對勁時，在這裡指定別的人聲（值＝say -v 的名稱）。
 # 一個字的音塊會跟著它的人聲走，不會半句 Tom 半句別人。
@@ -43,7 +47,7 @@ SAY_AS = {
     "live": "liv",
 }
 
-def say_clip(text, dest, voice=None):
+def say_clip(text, dest, voice=None, tempo=None):
     """唸一段話，回傳 mp3 路徑。用尾隨的 Stop. 逼出句尾下降語調後再切掉。"""
     raw = dest + ".aiff"
     # [[slnc 400]] 強制停頓：有些字（bike、color 的音塊…）會跟 Stop 黏在一起唸，
@@ -54,11 +58,15 @@ def say_clip(text, dest, voice=None):
     p = subprocess.run(["ffmpeg", "-i", raw, "-af", "silencedetect=noise=-38dB:d=0.12",
                         "-f", "null", "-"], capture_output=True, text=True)
     m = re.search(r"silence_start: ([\d.]+)", p.stderr)
-    args = ["ffmpeg", "-y", "-i", raw]
+    args = ["ffmpeg", "-y"]
     if m:
+        # -t 要放在 -i 前面（切「輸入」）：放後面會切「輸出」，放慢後的片語會被砍在原本的長度
         args += ["-t", str(float(m.group(1)) + 0.06)]   # 留一點尾巴，不要削掉尾音
     else:
         print(f"  ⚠️  {text}：找不到停頓，整段留著（可能會聽到 Stop）", file=sys.stderr)
+    args += ["-i", raw]
+    if tempo:
+        args += ["-af", f"atempo={tempo}"]
     subprocess.run(args + ["-codec:a", "libmp3lame", "-b:a", "32k", "-ac", "1", dest],
                    check=True, capture_output=True)
     os.remove(raw)
@@ -92,10 +100,11 @@ def main():
         parts = [p for p in chunks.split("-") if p]
         for i, p in enumerate(parts):
             jobs.append((chunk_text(p, i == len(parts) - 1), os.path.join(AUDIO, f"{w}_c{i}.mp3")))
-        for text, dest in jobs:
+        for k, (text, dest) in enumerate(jobs):
             if os.path.exists(dest) and not force:
                 continue
-            say_clip(text, dest, voice)
+            # 只放慢整個片語那一段；音塊本來就是一段一段唸
+            say_clip(text, dest, voice, PHRASE_TEMPO if (k == 0 and " " in w) else None)
             made += 1
         tag = f"（{voice}）" if voice else ""
         print(f"  {w:<18} {len(jobs)} 段 {tag}")

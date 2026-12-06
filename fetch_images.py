@@ -163,6 +163,12 @@ OVERRIDE = {
     "well done": None,    # 預設搜到牛排（全熟）
     "about": None, "end": None, "get": None, "closed": None, "double": None, "silly": None,
     "me too": None, "would like": None, "pardon": None, "let's": None, "don't worry": None,
+    # ── 2026-12-06 太一標紅的 A–K 新字。虛詞（代名詞、介系詞、連接詞）沒有不會教錯的圖，退回 emoji
+    "it": None, "its": None, "her": None, "him": None, "hers": None, "here": None,
+    "from": None, "for": None, "but": None, "be": None, "how": None, "bye": None,
+    "favourite": None, "fun": None,
+    "flat": 35655,        # 英式 flat＝apartment，用同一張公寓大樓
+    # fries：ARASAAC 查無（404），img/fries.png 是手動複製 french fries 那張
 }
 # img/big.png 是手工合成的大小對比圖 —— ARASAAC 沒有小三看得懂的「大的」
 # （不是紅方框比大小就是 XL 吊牌）。腳本會跳過已存在的檔，不會蓋掉手工圖。
