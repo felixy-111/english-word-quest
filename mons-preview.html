@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色預覽（開發用）</title>
+<style>
+body{margin:0; padding:14px 18px; background:#f4ecd8; color:#3b2f22; font-family:"PingFang TC",system-ui,sans-serif;}
+h1{font-size:19px; margin:0 0 4px;} h2{font-size:15px; margin:16px 0 6px; color:#5b4a2e;}
+#status{font-size:13px; font-weight:800; margin-bottom:6px;}
+#status.ok{color:#2f7d2a;} #status.bad{color:#c0392b;}
+.line{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start;}
+.card{border:3px solid transparent; border-radius:8px; background:#fffdf6; padding:8px; width:150px; text-align:center; box-shadow:0 1px 0 #d8caa6;}
+.card.bad{border-color:#e02020;}
+.card .err{color:#e02020; font-size:11px; font-weight:800; text-align:left; margin-top:4px;}
+.grass{background:repeating-linear-gradient(90deg,#6abe30 0 24px,#7ed149 24px 48px); border-radius:6px;
+  display:flex; align-items:flex-end; justify-content:center; gap:8px; padding:8px 6px 6px;}
+.grass.big{height:84px;} .grass.big svg{height:72px; width:auto; max-width:130px;}
+.grass.strip{height:56px; margin-top:6px; box-shadow:inset 0 -6px 0 #8b5a2b;}
+.grass svg{display:block;}
+.nm{font-weight:900; font-size:15px; margin-top:6px;} .meta{font-size:12px; color:#6b5b3e;}
+.silrow{background:#fffdf6; border-radius:8px; padding:8px 12px; display:inline-flex; flex-wrap:wrap; gap:14px; align-items:flex-end;}
+</style>
+</head>
+<body>
+<h1>角色預覽（開發用，不進 sw.js）</h1>
+<div id="status"></div>
+<div id="groups"></div>
+<h2>剪影（圖鑑未收集）</h2>
+<div id="sils" class="silrow"></div>
+<h2>蛋</h2>
+<div id="eggs" class="line"></div>
+
+<script src="data/mons.js"></script>
+<script>
+var RN = {1:'普通',2:'稀有',3:'神獸'};
+function stars(r){ var s=''; for(var i=0;i<r;i++) s+='★'; return s; }
+
+var bad = 0, seen = {}, groups = {1:'',2:'',3:''}, sil = '';
+MONS.forEach(function(m){
+  var errs = [];
+  if(seen[m.id]) errs.push('id 重複 '+m.id);
+  seen[m.id] = 1;
+  if(!m.zh || !m.n) errs.push('缺 zh 或 n');
+  if(!RN[m.r]) errs.push('稀有度 '+m.r+'（要 1–3）');
+  if(!/^<svg[\s\S]*<\/svg>$/.test(m.svg||'')) errs.push('svg 格式不對');
+  if(errs.length) bad++;
+  var svg = monSVG(m.id);
+  groups[m.r] += '<div class="card'+(errs.length?' bad':'')+'">'
+    + '<div class="grass big">'+svg+'</div>'
+    + '<div class="grass strip">'+svg+'</div>'
+    + '<div class="nm">'+m.zh+'</div><div class="meta">'+m.n+'<br>'+stars(m.r)+' '+(RN[m.r]||'?')+'</div>'
+    + (errs.length?'<div class="err">'+errs.join('<br>')+'</div>':'')+'</div>';
+  sil += monSVG(m.id,{silhouette:true});
+});
+var html = '';
+[1,2,3].forEach(function(r){
+  var n = MONS.filter(function(m){ return m.r===r; }).length;
+  html += '<h2>'+stars(r)+' '+RN[r]+'（'+n+'）</h2><div class="line">'+groups[r]+'</div>';
+});
+document.getElementById('groups').innerHTML = html;
+document.getElementById('sils').innerHTML = sil;
+
+var eg = '';
+[['normal','一般蛋'],['xmas','聖誕蛋（12 月）']].forEach(function(k){
+  var svg = eggSVG(k[0]).replace('<svg ','<svg width="64" height="64" ');
+  eg += '<div class="card"><div class="grass big">'+svg+'</div><div class="nm">'+k[1]+'</div></div>';
+});
+document.getElementById('eggs').innerHTML = eg;
+
+var st = document.getElementById('status');
+st.className = bad ? 'bad' : 'ok';
+st.textContent = bad ? ('有 '+bad+' 個格式錯誤（紅框）') : ('格式檢查全數通過：'+MONS.length+' 隻角色＋2 顆蛋');
+</script>
+</body>
+</html>

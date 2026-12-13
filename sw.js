@@ -1,5 +1,5 @@
-const CACHE = "ewq-v40";   // 12/7 起改排太一標紅的 Starters 字、片語音檔放慢。改 index.html、words.js 或音檔就要動這行
-const ASSETS = ["./", "index.html", "data/words.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "ewq-v41";   // 動物圖鑑（data/mons.js）。改 index.html、words.js、mons.js 或音檔就要動這行
+const ASSETS = ["./", "index.html", "data/words.js", "data/mons.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
   // cache:"reload" 強制繞過瀏覽器 HTTP 快取。不加的話 addAll 可能撈到快取裡的
   // 舊檔案，結果「CACHE 版號換了、裡面裝的還是舊 index.html」，使用者永遠更新不到。
