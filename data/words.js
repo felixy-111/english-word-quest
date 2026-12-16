@@ -180,8 +180,8 @@ window.EN_WORDS = {
     { id:"2026-09-27", title:"9 / 27", sub:"星期日 · U4 國家 · U5 形容詞", words:[
       {w:"Japan",   pos:"n.",   zh:"日本",         emoji:"🇯🇵", chunks:"Ja-pan"},
       {w:"Russia",  pos:"n.",   zh:"俄羅斯",       emoji:"🇷🇺", chunks:"Rus-sia"},
-      // Türkiye 是土耳其 2022 年起的正式國名寫法，課本用這個拼法，ü 上面兩點不能省。
-      {w:"Türkiye", pos:"n.",   zh:"土耳其",       emoji:"🇹🇷", chunks:"Tür-ki-ye"},
+      // 課本寫 Türkiye（2022 年起的正式國名），太一 2026-12-17 拍板改用美式通用拼法 Turkey。
+      {w:"Turkey",  pos:"n.",   zh:"土耳其",       emoji:"🇹🇷", chunks:"Tur-key"},
       {w:"tall",    pos:"adj.", zh:"高的",         emoji:"📏", chunks:""},
       {w:"short",   pos:"adj.", zh:"矮的、短的",   emoji:"📐", chunks:""},
       {w:"old",     pos:"adj.", zh:"年紀大的、舊的", emoji:"👴", chunks:""},

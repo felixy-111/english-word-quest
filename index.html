@@ -698,7 +698,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v36｜2026.12.17 孵蛋＋打字拼字";
+const APP_VER = "v37｜2026.12.17 iPad 鍵盤不收＋Turkey";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -749,6 +749,18 @@ function migrateKeys(){
   saveStore();
 }
 migrateKeys();
+// 2026-12-17 Türkiye 改拼成 Turkey：進度是用單字當 key，不搬的話學生在這個字的紀錄會歸零。
+// 舊 key 搬完就刪掉，所以每次載入都跑也只會動一次。
+function renameWord(from, to){
+  const a=from.toLowerCase(), b=to.toLowerCase(); let moved=false;
+  [["box",Math.max],["wrong",(x,y)=>(x|0)+(y|0)],["seen",Math.max]].forEach(([f,merge])=>{
+    const o=store[f]; if(!o || !(a in o)) return;
+    o[b]=(b in o)?merge(o[b],o[a]):o[a]; delete o[a]; moved=true; });
+  if(store.zoo.mw[a]){ store.zoo.mw[b]=1; delete store.zoo.mw[a]; moved=true; }
+  Object.values(store.write||{}).forEach(x=>{ if(x && x.done && (from in x.done)){ x.done[to]=x.done[from]; delete x.done[from]; moved=true; } });
+  if(moved) saveStore();
+}
+renameWord("Türkiye", "Turkey");
 
 let S = {uid:null, q:null};
 
@@ -1186,9 +1198,10 @@ function eggCardHTML(){ const z=store.zoo, n=Object.keys(z.mw).length%EGG_EVERY;
 function bindEggCard(after){ const b=document.getElementById("eggBtn"); if(b) b.onclick=()=>hatchEgg(b, after); }
 // 優先給還沒有的；稀有度 普通6:稀有3:神獸1，某一級收齊了就從剩下的級重新分配；全收齊回傳 null
 function pickHatch(){ const left=MONS.filter(m=>!store.zoo.owned[m.id]); if(!left.length) return null;
-  const W={1:6,2:3,3:1}, tiers=[1,2,3].filter(r=>left.some(m=>m.r===r));
-  let t=Math.random()*tiers.reduce((a,r)=>a+W[r],0), r=tiers[tiers.length-1];
-  for(const x of tiers){ t-=W[x]; if(t<0){ r=x; break; } }
+  // 不認得的稀有度（資料打錯或之後新增）給權重 1，不能讓牠永遠抽不到、也不能讓抽獎回傳 undefined
+  const W={1:6,2:3,3:1}, wt=r=>W[r]||1, tiers=[...new Set(left.map(m=>m.r))];
+  let t=Math.random()*tiers.reduce((a,r)=>a+wt(r),0), r=tiers[tiers.length-1];
+  for(const x of tiers){ t-=wt(x); if(t<0){ r=x; break; } }
   const c=left.filter(m=>m.r===r); return c[Math.random()*c.length|0]; }
 let hatching=false;
 function hatchEgg(el, after){ const z=store.zoo; if(hatching || !(z.eggs>0)) return; hatching=true;
@@ -1198,7 +1211,8 @@ function hatchEgg(el, after){ const z=store.zoo; if(hatching || !(z.eggs>0)) ret
   else store.coins=(store.coins||0)+10;
   saveStore(); sClick();
   const svg=el.querySelector("svg"); if(svg) svg.classList.add("egg-shake");
-  setTimeout(()=>{ hatching=false; renderHUD(); spawnCritters(); if(after) after(); showHatch(m); }, 1200); }
+  // 只有蛋還在畫面上（沒換頁）才重畫那一頁；小孩這 1.2 秒內點去別頁，不要把他拉回來
+  setTimeout(()=>{ hatching=false; renderHUD(); spawnCritters(); if(after && el.isConnected) after(); showHatch(m); }, 1200); }
 function showHatch(m){ const RN={1:"普通",2:"稀有",3:"神獸"}, nm=document.getElementById("unlockName");
   document.getElementById("unlockTitle").textContent="🥚 孵出來了！";
   document.getElementById("unlockAnimal").innerHTML=m?monSVG(m.id):eggSVG("normal");
@@ -2287,41 +2301,58 @@ function renderSpell(item, head){
 function normType(s){ return String(s||"").replace(/[‘’ʼ`´]/g,"'").trim().replace(/\s+/g," ").toLowerCase(); }
 function renderType(item, head){
   const Q=S.q, w=item.w, re=!!Q.retype;
-  elView.innerHTML=`<div class="card block">${head}
-    <div class="q-prompt">${re?"✍️ 照著再打一次":"⌨️ 把這個字打出來"}</div>
-    <div class="spellhint"><button class="minispk" id="spk">🔊</button><span class="zh-big">${esc(w.zh)}</span></div>
-    ${re?`<div class="word-big">${esc(w.w)}</div>`:""}
-    <input class="typein" id="tin" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
-    <div class="typemsg" id="tmsg"></div>
-    <div class="navrow typenav">
-      <button class="btn btn-grass" id="tgo">送出</button>
-      ${re?"":'<button class="btn btn-diamond" id="thint">💡提示</button>'}
-      <button class="btn btn-stone" id="stop">結束闖關</button>
-    </div></div>`;
-  const inp=document.getElementById("tin"), msg=document.getElementById("tmsg");
-  document.getElementById("spk").onclick=()=>{ sClick(); speak(w.w); };
-  if(!re) setTimeout(()=>speak(w.w), 350);
-  inp.focus();
-  let settled=false;
-  function submit(){
-    if(settled) return; const got=normType(inp.value); if(!got){ inp.focus(); return; }
-    const right=got===normType(w.w);
-    if(re){
-      if(right){ settled=true; inp.classList.add("right"); sOk(); Q.retype=false; setTimeout(()=>{ Q.idx++; renderQ(); }, 500); }
-      else { sNo(); inp.classList.add("wrong"); msg.textContent="再看一次上面的字，照著打 🙂"; inp.select(); }
-      return;
-    }
-    settled=true; inp.disabled=true; inp.classList.add(right?"right":"wrong");
-    if(!right) msg.innerHTML=`正確是：<b>${esc(w.w)}</b>`;
-    answer(item, right);
+  // iPad：輸入框被 disabled 或整個重畫，下一題用計時器 focus 叫不回鍵盤（iOS 只在使用者點擊當下准許），
+  // 小孩每題都得點一下框框。所以同一輪只建一次輸入框、永遠不 disable，換題只改周圍的字。
+  let inp=document.getElementById("tin");
+  if(!inp || inp._q!==Q){
+    elView.innerHTML=`<div class="card block"><div id="thead"></div>
+      <div class="q-prompt" id="tprompt"></div>
+      <div class="spellhint"><button class="minispk" id="spk">🔊</button><span class="zh-big" id="tzh"></span></div>
+      <div class="word-big" id="tword"></div>
+      <input class="typein" id="tin" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
+      <div class="typemsg" id="tmsg"></div>
+      <div class="navrow typenav">
+        <button class="btn btn-grass" id="tgo">送出</button>
+        <button class="btn btn-diamond" id="thint">💡提示</button>
+        <button class="btn btn-stone" id="stop">結束闖關</button>
+      </div></div>`;
+    inp=document.getElementById("tin"); inp._q=Q;
+    const msg=document.getElementById("tmsg");
+    const submit=()=>{ const t=inp._t;
+      if(t.busy) return; const got=normType(inp.value); if(!got){ inp.focus(); return; }
+      const right=got===normType(t.item.w.w);
+      if(t.re){
+        if(right){ t.busy=true; inp.classList.add("right"); sOk(); Q.retype=false; setTimeout(()=>{ if(qLive(Q)){ Q.idx++; renderQ(); } }, 500); }
+        else { sNo(); inp.classList.add("wrong"); msg.textContent="再看一次上面的字，照著打 🙂"; inp.select(); }
+        return;
+      }
+      t.busy=true; inp.classList.add(right?"right":"wrong");
+      if(!right) msg.innerHTML=`正確是：<b>${esc(t.item.w.w)}</b>`;
+      answer(t.item, right);
+    };
+    inp.oninput=()=>inp.classList.remove("wrong");
+    inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); submit(); } };
+    // 按按鈕時不要把焦點從輸入框搶走（否則 iPad 鍵盤會收起來）
+    ["tgo","thint"].forEach(id=>document.getElementById(id).onmousedown=e=>e.preventDefault());
+    document.getElementById("tgo").onclick=submit;
+    document.getElementById("thint").onclick=()=>{ sClick(); msg.innerHTML=`提示：第一個字母是 <b>${esc(inp._t.item.w.w[0])}</b>`; inp.focus(); };
+    document.getElementById("spk").onclick=()=>{ sClick(); speak(inp._t.item.w.w); };
+    document.getElementById("stop").onclick=()=>{ Q.retype=false; renderQuizDone(); };
   }
-  inp.oninput=()=>inp.classList.remove("wrong");
-  inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); submit(); } };
-  document.getElementById("tgo").onclick=submit;
-  const h=document.getElementById("thint");
-  if(h) h.onclick=()=>{ sClick(); msg.innerHTML=`提示：第一個字母是 <b>${esc(w.w[0])}</b>`; inp.focus(); };
-  document.getElementById("stop").onclick=()=>{ Q.retype=false; renderQuizDone(); };
+  inp._t={item, re, busy:false};
+  document.getElementById("thead").innerHTML=head;
+  document.getElementById("tprompt").textContent=re?"✍️ 照著再打一次":"⌨️ 把這個字打出來";
+  document.getElementById("tzh").textContent=w.zh;
+  const tw=document.getElementById("tword"); tw.textContent=w.w; tw.style.display=re?"":"none";
+  document.getElementById("thint").style.display=re?"none":"";
+  document.getElementById("tmsg").textContent="";
+  inp.value=""; inp.classList.remove("right","wrong");
+  if(!re) setTimeout(()=>{ if(inp._t.item===item && qLive(Q)) speak(w.w); }, 350);
+  inp.focus();
 }
+// 答完到下一題之間有幾百毫秒的計時器；這段時間按了「結束闖關」或上一頁，
+// 計時器醒來時這輪已經不是現在進行中的那一輪，不可以再畫題目（會蓋掉結果頁／S.q 已清成 null）
+function qLive(Q){ return !!Q && S.q===Q && !Q.done; }
 // ── 判分＋Leitner 移盒；答錯一律走「訂正卡」（再聽一次＋看音塊）──
 function answer(item, right){
   const Q=S.q, k=keyOf(item.uid, item.w.w);
@@ -2335,13 +2366,13 @@ function answer(item, right){
     addXP(5); addCoins(1); rewardPop("+5 XP　+1💰");
     if(Q.combo>=10) unlock("combo10");
     buddyReact('happy'); flashHUD();
-    setTimeout(()=>{ Q.idx++; renderQ(); }, 620);
+    setTimeout(()=>{ if(qLive(Q)){ Q.idx++; renderQ(); } }, 620);
   } else {
     Q.no++; Q.combo=0; store.box[k]=1;
     store.wrong[k]=(store.wrong[k]||0)+1; saveStore();
     if(Q.exam) Q.wrong.push({w:item.w.w, zh:item.w.zh});
     sNo(); buddyReact('sad');
-    setTimeout(()=>renderFix(item), 700);
+    setTimeout(()=>{ if(qLive(Q)) renderFix(item); }, 700);
   }
 }
 function renderFix(item){
@@ -2363,7 +2394,7 @@ function renderFix(item){
     S.q.idx++; renderQ(); };
 }
 function renderQuizDone(){
-  const Q=S.q, total=Q.ok+Q.no, pct=total?Math.round(Q.ok/total*100):0;
+  const Q=S.q; Q.done=true; const total=Q.ok+Q.no, pct=total?Math.round(Q.ok/total*100):0;
   sWin();
   if(Q.exam){
     saveExam({ts:Date.now(), date:todayKey(), scope:Q.exam.scope, mode:Q.exam.mode,
