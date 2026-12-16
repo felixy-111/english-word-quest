@@ -698,7 +698,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v37｜2026.12.17 iPad 鍵盤不收＋Turkey";
+const APP_VER = "v38｜2026.12.17 音塊改 KK 音節切法（92 字）";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -983,7 +983,7 @@ function ttsChunks(word){
     // TTS 對單獨的子音會唸「字母名稱」（c → "see"），那正好教錯。
     // 沒有母音的音塊補一個 uh 讓引擎唸出「音」而不是「名字」：c→cuh、sh→shuh、st→stuh。
     // 這只是逼近，正式的音還是要老師當面示範（史嘉琳：先用耳朵聽真人）。
-    const say = (i<parts.length && !/[aeiou]/i.test(p)) ? p+"uh" : p;
+    const say = (i<parts.length && !/[aeiou]|.y/i.test(p)) ? p+"uh" : p;
     const u=new SpeechSynthesisUtterance(say);
     u.lang="en-US"; if(v)u.voice=v; u.rate=i<parts.length?0.6:0.75;
     ss.speak(u);

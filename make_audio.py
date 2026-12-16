@@ -13,6 +13,11 @@
 ⚠️ 語調的坑：Tom 這類神經語音唸「孤立單字」時會用句子中段的懸空語調，
    聽起來像話講到一半。句點、驚嘆號、[[pmod]] 全部無效（產生的檔案 byte 完全相同）。
    解法是唸「單字. Stop.」讓單字站在句尾拿到下降語調，再從中間的停頓切掉後半。
+
+音塊 <單字>_cN.mp3 有兩條產線（2026-12-17 起）：
+  ・CUT_WORDS 裡的字 → cut_chunks.py 從整字錄音切（KK 開音節塊單獨給 say 唸會唸錯），
+    切不好的少數塊才用這裡的 SAY_AS（key＝"單字_cN"）或 cut_chunks.py 的 BORROW 補。
+  ・其他字 → 本腳本用 say 單獨唸每一塊。
 """
 import json, os, re, subprocess, sys
 
@@ -45,7 +50,22 @@ SAY_AS = {
     "close": "cloze",
     # live 單獨唸可能變形容詞 /laɪv/，VB p3/p12 教的是動詞「住」/lɪv/（2026-11-22）
     "live": "liv",
+    # 以下是 cut_chunks.py 切出來太短（< 100 ms）的音塊，改丟拼法給 say（2026-12-17）
+    "bitter_c0": "bih",    # /bɪ/，預設 bi 會唸 bee
+    "camera_c1": "muh",    # /mə/，預設 me 會唸 mee
+    "family_c1": "muh",    # /mə/，預設 mi 會唸 my/mee
 }
+
+# 這些字的音塊 _cN.mp3 是 cut_chunks.py 從整字錄音切出來的（2026-12-17 改 KK 切法的 92 字＋recycle、xylophone）。
+# 本腳本連 --force 都不會覆蓋它們，只補「不存在」的檔——切不好的塊刪掉後走下面的 SAY_AS 補。
+CUT_WORDS = """plastic carrot pepper cabbage smoothie library borrow color cashier server firefighter
+stomachache parents grandparents Russia woman baggy heavy salty bitter greasy dresser mirror puzzle
+eraser correct English lesson letter teacher cartoonist bakery aquarium soccer tennis hockey camera
+favorite hobby listen piano helicopter lorry January February orange yellow Saturday tomorrow morning
+holiday summer softer harder heavier lighter taller shorter happy sorry kitchen body elephant hippo
+crocodile jellyfish balloon fantastic funny sister poster tablet scary rubber teddy painting
+skateboarding silly animal chicken lizard jacket glasses family mother brother apple lemon lemonade
+pineapple watermelon television recycle xylophone""".split()
 
 def say_clip(text, dest, voice=None, tempo=None):
     """唸一段話，回傳 mp3 路徑。用尾隨的 Stop. 逼出句尾下降語調後再切掉。"""
@@ -73,8 +93,10 @@ def say_clip(text, dest, voice=None, tempo=None):
     return dest
 
 def chunk_text(part, is_last_piece):
-    """沒有母音的音塊補 uh —— 否則 TTS 會唸字母名稱（c 唸成 see），那正好教錯。"""
-    return part + "uh" if (not is_last_piece and not re.search(r"[aeiou]", part, re.I)) else part
+    """沒有母音的音塊補 uh —— 否則 TTS 會唸字母名稱（c 唸成 see），那正好教錯。
+    不在開頭的 y 也算母音（cy、xy、lly、ppy）：2026-12-17 改 KK 音節切法後才大量出現，
+    原本會被補成 cyuh、llyuh。照音節切的庫裡已經沒有真的無母音音塊，這條只是防老師手寫的拆法。"""
+    return part + "uh" if (not is_last_piece and not re.search(r"[aeiou]|(?<=.)y", part, re.I)) else part
 
 def words_from_js():
     src = open(os.path.join(HERE, "data", "words.js"), encoding="utf-8").read()
@@ -99,9 +121,11 @@ def main():
         jobs = [(SAY_AS.get(w, w), os.path.join(AUDIO, f"{w}.mp3"))]
         parts = [p for p in chunks.split("-") if p]
         for i, p in enumerate(parts):
-            jobs.append((chunk_text(p, i == len(parts) - 1), os.path.join(AUDIO, f"{w}_c{i}.mp3")))
+            # 音塊也能用 SAY_AS 換拼法，key 寫「單字_c序號」（例："heavy_c0"）
+            jobs.append((SAY_AS.get(f"{w}_c{i}", chunk_text(p, i == len(parts) - 1)),
+                         os.path.join(AUDIO, f"{w}_c{i}.mp3")))
         for k, (text, dest) in enumerate(jobs):
-            if os.path.exists(dest) and not force:
+            if os.path.exists(dest) and (not force or (k > 0 and w in CUT_WORDS)):
                 continue
             # 只放慢整個片語那一段；音塊本來就是一段一段唸
             say_clip(text, dest, voice, PHRASE_TEMPO if (k == 0 and " " in w) else None)
