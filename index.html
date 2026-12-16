@@ -447,6 +447,18 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
   border-radius:8px; padding:4px 10px; margin-top:6px; display:inline-block;}
 .egg-shake{animation:eggshake .18s linear infinite !important;}
 @keyframes eggshake{0%,100%{transform:rotate(0);}25%{transform:rotate(-9deg) translateY(-2px);}75%{transform:rotate(9deg) translateY(-2px);}}
+.eggcard{display:flex; align-items:center; gap:12px; margin-top:10px;}
+.eggcard .eggwrap svg{width:54px; height:auto; display:block; margin:0 auto;}
+.eggcard .eggwrap .egghint{margin-top:2px; padding:2px 6px; font-size:12px; white-space:nowrap;}
+.eggcard .dqrow{padding:2px 0;} .eggcard .dqbar{flex:1;}
+.eggsub{font-size:12px; color:#6a5a2a; margin-top:2px;}
+.hatchen{color:var(--diamond-d); cursor:pointer; text-decoration:underline dotted;}
+.typein{display:block; width:100%; max-width:380px; margin:14px auto 6px; padding:10px 12px; box-sizing:border-box;
+  font-family:"SF Mono",Menlo,Consolas,monospace; font-size:32px; font-weight:800; text-align:center; letter-spacing:2px;
+  border:3px solid var(--panelline); border-radius:8px; background:#fff;}
+.typein.right{border-color:var(--green); background:#e7f6df;} .typein.wrong{border-color:var(--red); background:#fbe6e3;}
+.typenav .btn{padding-left:6px; padding-right:6px; white-space:nowrap;}
+.typemsg{min-height:24px; font-size:18px; font-weight:800; color:#6a5a2a;} .typemsg b{font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; color:var(--red);}
 .dq{background:rgba(255,255,255,.62); border-radius:12px; padding:10px 14px; margin:16px auto 0; max-width:430px; text-align:left;}
 .dqtitle{font-weight:900; color:#2f5320; font-size:14px; margin-bottom:4px;}
 .dqrow{display:flex; align-items:center; gap:8px; font-weight:800; color:#3a4a2a; padding:4px 0; font-size:14px;}
@@ -686,7 +698,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v35｜2026.12.13 動物圖鑑：初始 4 隻、自己選誰上草地";
+const APP_VER = "v36｜2026.12.17 孵蛋＋打字拼字";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -714,6 +726,8 @@ if(!store.zoo){
   const st=(window.MONS||[]).filter(m=>m.start).map(m=>m.id);
   store.zoo={owned:Object.fromEntries(st.map(k=>[k,1])), show:st.slice(), eggs:1};
 }  // 今天的 20 分鐘進度 {date, review:{ok,n}, dict:{ok,n}}
+// mw＝在拼字磚／打字拼字裡「跨進 💎」而算過蛋的字（同字只算一次，舊的精通字不回溯）；每滿 10 個給 1 顆蛋
+store.zoo.mw = store.zoo.mw || {};
 
 // 把舊的 "日期|單字" key 併成 "單字" key。同一個字出現在多個日期時，
 // 盒號取最高的、錯誤次數相加——寧可高估他學會的程度，也不要把練過的紀錄丟掉。
@@ -1158,6 +1172,45 @@ function spawnCritters(){ const box=document.getElementById("critters"); if(!box
     const x=Math.min(4+i*slot+Math.random()*slot*.45, innerWidth-60);
     critterStops.push(startWander(c,{x:x})); }); }
 
+// ====== 蛋：新精通 10 字＝1 顆（只算拼字磚／打字拼字，太一 12/13 定案）======
+const EGG_EVERY=10;
+function creditMastery(k){ const z=store.zoo; if(z.mw[k]) return; z.mw[k]=1;
+  if(Object.keys(z.mw).length%EGG_EVERY===0){ z.eggs=(z.eggs||0)+1; saveStore(); sAchv(); toast("🥚 得到一顆蛋！回首頁孵蛋",""); }
+  else saveStore(); }
+function eggCardHTML(){ const z=store.zoo, n=Object.keys(z.mw).length%EGG_EVERY;
+  const egg=z.eggs>0?`<div class="eggwrap" id="eggBtn">${eggSVG(inSeason({season:"xmas"})?"xmas":"normal")}<div class="egghint">點我孵蛋${z.eggs>1?" ×"+z.eggs:""}</div></div>`:"";
+  return `<div class="dq eggcard">${egg}<div style="flex:1">
+    <div class="dqtitle">🐣 再精通 ${EGG_EVERY-n} 個字 → 🥚</div>
+    <div class="dqrow"><span class="dqbar"><i style="width:${n*100/EGG_EVERY}%"></i></span><span class="dqn">${n}/${EGG_EVERY}</span></div>
+    <div class="eggsub">用 🧱拼字磚 或 ⌨️打字拼字 把字練到 💎</div></div></div>`; }
+function bindEggCard(after){ const b=document.getElementById("eggBtn"); if(b) b.onclick=()=>hatchEgg(b, after); }
+// 優先給還沒有的；稀有度 普通6:稀有3:神獸1，某一級收齊了就從剩下的級重新分配；全收齊回傳 null
+function pickHatch(){ const left=MONS.filter(m=>!store.zoo.owned[m.id]); if(!left.length) return null;
+  const W={1:6,2:3,3:1}, tiers=[1,2,3].filter(r=>left.some(m=>m.r===r));
+  let t=Math.random()*tiers.reduce((a,r)=>a+W[r],0), r=tiers[tiers.length-1];
+  for(const x of tiers){ t-=W[x]; if(t<0){ r=x; break; } }
+  const c=left.filter(m=>m.r===r); return c[Math.random()*c.length|0]; }
+let hatching=false;
+function hatchEgg(el, after){ const z=store.zoo; if(hatching || !(z.eggs>0)) return; hatching=true;
+  // 先存檔再播動畫：中途關掉 App 也不會掉東西
+  const m=pickHatch(); z.eggs--;
+  if(m){ z.owned[m.id]=1; const cur=zooShown(); if(cur.length<ZOO_MAX){ cur.push(m.id); z.show=cur; } }
+  else store.coins=(store.coins||0)+10;
+  saveStore(); sClick();
+  const svg=el.querySelector("svg"); if(svg) svg.classList.add("egg-shake");
+  setTimeout(()=>{ hatching=false; renderHUD(); spawnCritters(); if(after) after(); showHatch(m); }, 1200); }
+function showHatch(m){ const RN={1:"普通",2:"稀有",3:"神獸"}, nm=document.getElementById("unlockName");
+  document.getElementById("unlockTitle").textContent="🥚 孵出來了！";
+  document.getElementById("unlockAnimal").innerHTML=m?monSVG(m.id):eggSVG("normal");
+  if(m){ nm.innerHTML=`${esc(m.zh)}　<span class="hatchen">${esc(m.n)} 🔊</span>`;
+    nm.onclick=()=>{ if(store.opt.voice) ttsSpeak(m.n); };
+    document.getElementById("unlockGear").innerHTML="★".repeat(m.r)+" "+RN[m.r]+"<br>"+
+      (zooShown().includes(m.id)?"已經跑到首頁草地上了 🌱":"草地滿了，可以去 🐾 動物圖鑑 換牠上去");
+    setTimeout(()=>{ if(store.opt.voice) ttsSpeak(m.n); }, 500); }
+  else { nm.textContent="動物全部收集完了！"; nm.onclick=null;
+    document.getElementById("unlockGear").innerHTML="💰 +10 金幣"; }
+  document.getElementById("unlockModal").classList.add("show"); sWin(); confetti(); }
+
 // ====== 首頁 ======
 const elView=document.getElementById("view");
 function crumb(t){ const c=document.getElementById("crumb"); if(c) c.textContent=t; }
@@ -1217,9 +1270,11 @@ function viewHome(){
       <div class="sub">聽 → 說 → 看 → 拆 → 寫</div>
     </div>
     ${dailyHTML()}
+    ${eggCardHTML()}
     <div class="home-sec"><div class="home-h">⏱️ 今天的 20 分鐘</div>${s1}${s2}${s3}</div>
     ${weak.length?`<div class="home-sec"><div class="home-h">📦 我的單字寶箱（答錯過的字 ${weak.length}）</div>
-      <button class="btn btn-red" id="goWeak" style="width:100%">打開單字寶箱 ⛏️</button></div>`:""}
+      <div style="display:flex;gap:7px"><button class="btn btn-red" id="goWeak" style="flex:2">打開單字寶箱 ⛏️</button>
+      <button class="btn btn-wood" id="goWeakT" style="flex:1">⌨️ 打字練</button></div></div>`:""}
     <div class="home-sec"><div class="home-h">📚 選一個單元</div>
       ${cards?`<div class="lesson-grid">${cards}</div>`:'<div class="statline">今天以後還沒有排單字</div>'}
       ${more>0?`<button class="btn btn-stone" id="moreUnits" style="width:100%;margin-top:8px">再看後面 ${Math.min(5,more)} 天（還有 ${more} 天）</button>`:""}
@@ -1244,6 +1299,8 @@ function viewHome(){
   const mu=document.getElementById("moreUnits");
   if(mu) mu.onclick=()=>{ sClick(); S.homeShow=shown+5; viewHome(); };
   const gw=document.getElementById("goWeak"); if(gw) gw.onclick=()=>{ sClick(); startQuiz("spell", null); };
+  const gt=document.getElementById("goWeakT"); if(gt) gt.onclick=()=>{ sClick(); startQuiz("type", null); };
+  bindEggCard(viewHome);
   document.getElementById("goClass").onclick=()=>{ sPlace(); viewClass(); };
   document.getElementById("goStats").onclick=()=>{ sClick(); viewStats(); };
   document.getElementById("goHelp").onclick=()=>{ sClick(); viewHelp(); };
@@ -1381,7 +1438,8 @@ function viewUnit(){
     </div>
     <div class="home-sec" style="margin-top:14px">
       <div class="home-h">⛏️ 加碼練習</div>
-      <button class="btn btn-wood" id="mSpell" style="width:100%">🧱 拼字磚</button>
+      <div style="display:flex;gap:7px"><button class="btn btn-wood" id="mSpell" style="flex:1">🧱 拼字磚</button>
+      <button class="btn btn-wood" id="mType" style="flex:1">⌨️ 打字拼字</button></div>
     </div>
     <div class="home-sec" style="margin-top:14px">
       <button class="btn btn-stone" id="mList">📋 單字表</button>
@@ -1391,6 +1449,7 @@ function viewUnit(){
   document.getElementById("mWrite").onclick=()=>{ sPlace(); viewWrite(u.id); };
   document.getElementById("mDict").onclick =()=>{ sPlace(); startRecall(u.id, "dict"); };
   document.getElementById("mSpell").onclick=()=>{ sPlace(); startQuiz("spell", S.uid); };
+  document.getElementById("mType").onclick =()=>{ sPlace(); startQuiz("type", S.uid); };
   document.getElementById("mList").onclick =()=>{ sClick(); viewWordList(); };
   document.getElementById("mBack").onclick =()=>{ sClick(); viewHome(); };
 }
@@ -2129,7 +2188,7 @@ function buildQueue(uid, size){
   if(q.length<6) q=shuffle(pool);
   return shuffle(q).slice(0, size||12);
 }
-const MODE_NAME={spell:"🧱 拼字磚"};
+const MODE_NAME={spell:"🧱 拼字磚", type:"⌨️ 打字拼字"};
 function startQuiz(mode, uid){
   const queue=buildQueue(uid, 12);
   if(!queue.length){ toast("這裡還沒有字可以練 🙂",""); return; }
@@ -2164,8 +2223,8 @@ function renderQ(){
       <span class="expbar"><i style="width:${pct}%"></i></span>
       <span class="hudtxt">第 ${Q.idx+1}/${total} ‧ ❌${Q.no}</span>
     </div>`;
-  crumb(MODE_NAME.spell);
-  return renderSpell(item, head);
+  crumb(MODE_NAME[Q.mode]||MODE_NAME.spell);
+  return Q.mode==="type" ? renderType(item, head) : renderSpell(item, head);
 }
 // ── 拼字磚：點字母排進格子，不用鍵盤（小三英打太慢會變成打字練習）──
 function renderSpell(item, head){
@@ -2223,6 +2282,46 @@ function renderSpell(item, head){
   document.getElementById("reveal").onclick=reveal;
   document.getElementById("stop").onclick=()=>renderQuizDone();
 }
+// ── 打字拼字（2026-12-17）：跟拼字磚同一套題目／判分，只是改用鍵盤打 ──
+// 答錯走跟拼字磚一樣的 answer(false) → 訂正卡，回來後 Q.retype＝照著打對一次才換題（不動盒號）
+function normType(s){ return String(s||"").replace(/[‘’ʼ`´]/g,"'").trim().replace(/\s+/g," ").toLowerCase(); }
+function renderType(item, head){
+  const Q=S.q, w=item.w, re=!!Q.retype;
+  elView.innerHTML=`<div class="card block">${head}
+    <div class="q-prompt">${re?"✍️ 照著再打一次":"⌨️ 把這個字打出來"}</div>
+    <div class="spellhint"><button class="minispk" id="spk">🔊</button><span class="zh-big">${esc(w.zh)}</span></div>
+    ${re?`<div class="word-big">${esc(w.w)}</div>`:""}
+    <input class="typein" id="tin" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
+    <div class="typemsg" id="tmsg"></div>
+    <div class="navrow typenav">
+      <button class="btn btn-grass" id="tgo">送出</button>
+      ${re?"":'<button class="btn btn-diamond" id="thint">💡提示</button>'}
+      <button class="btn btn-stone" id="stop">結束闖關</button>
+    </div></div>`;
+  const inp=document.getElementById("tin"), msg=document.getElementById("tmsg");
+  document.getElementById("spk").onclick=()=>{ sClick(); speak(w.w); };
+  if(!re) setTimeout(()=>speak(w.w), 350);
+  inp.focus();
+  let settled=false;
+  function submit(){
+    if(settled) return; const got=normType(inp.value); if(!got){ inp.focus(); return; }
+    const right=got===normType(w.w);
+    if(re){
+      if(right){ settled=true; inp.classList.add("right"); sOk(); Q.retype=false; setTimeout(()=>{ Q.idx++; renderQ(); }, 500); }
+      else { sNo(); inp.classList.add("wrong"); msg.textContent="再看一次上面的字，照著打 🙂"; inp.select(); }
+      return;
+    }
+    settled=true; inp.disabled=true; inp.classList.add(right?"right":"wrong");
+    if(!right) msg.innerHTML=`正確是：<b>${esc(w.w)}</b>`;
+    answer(item, right);
+  }
+  inp.oninput=()=>inp.classList.remove("wrong");
+  inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); submit(); } };
+  document.getElementById("tgo").onclick=submit;
+  const h=document.getElementById("thint");
+  if(h) h.onclick=()=>{ sClick(); msg.innerHTML=`提示：第一個字母是 <b>${esc(w.w[0])}</b>`; inp.focus(); };
+  document.getElementById("stop").onclick=()=>{ Q.retype=false; renderQuizDone(); };
+}
 // ── 判分＋Leitner 移盒；答錯一律走「訂正卡」（再聽一次＋看音塊）──
 function answer(item, right){
   const Q=S.q, k=keyOf(item.uid, item.w.w);
@@ -2230,8 +2329,9 @@ function answer(item, right){
   const us=store.unitStats[item.uid]=store.unitStats[item.uid]||{ok:0,total:0}; us.total++;
   if(right){
     Q.ok++; Q.combo++; store.stats.ok++; us.ok++;
-    store.box[k]=Math.min(3,(store.box[k]||0)+1);
-    saveStore(); sComboTone(Q.combo); if(Q.combo>=2) comboPop(Q.combo);
+    const was=store.box[k]||0;
+    store.box[k]=Math.min(3,was+1);
+    saveStore(); if(was<3 && store.box[k]>=3 && !Q.exam) creditMastery(k); sComboTone(Q.combo); if(Q.combo>=2) comboPop(Q.combo);
     addXP(5); addCoins(1); rewardPop("+5 XP　+1💰");
     if(Q.combo>=10) unlock("combo10");
     buddyReact('happy'); flashHUD();
@@ -2258,7 +2358,9 @@ function renderFix(item){
   document.getElementById("fw").onclick=()=>{ sClick(); speak(w.w); };
   const fc=document.getElementById("fc");
   if(fc) fc.onclick=()=>{ sClick(); speakChunks(w); };
-  document.getElementById("go").onclick=()=>{ sClick(); S.q.idx++; renderQ(); };
+  document.getElementById("go").onclick=()=>{ sClick();
+    if(S.q.mode==="type"){ S.q.retype=true; return renderQ(); }   // 打字拼字：訂正完要照著打對一次才換下一題
+    S.q.idx++; renderQ(); };
 }
 function renderQuizDone(){
   const Q=S.q, total=Q.ok+Q.no, pct=total?Math.round(Q.ok/total*100):0;
@@ -2661,7 +2763,9 @@ function viewHelp(){
     <div class="helpsec"><b>答錯不用怕</b><div class="ds">
       沒記得的字會自動進「單字寶箱」，之後優先出現。答對三次它才會變成 💎。</div></div>
     <div class="helpsec"><b>還想多練</b><div class="ds">
-      進單元裡有「🧱 拼字磚」，點字母把字拼出來。做完上面三格再玩。</div></div>
+      進單元裡有「🧱 拼字磚」，點字母把字拼出來；或「⌨️ 打字拼字」，用鍵盤打出來。做完上面三格再玩。</div></div>
+    <div class="helpsec"><b>🥚 孵蛋</b><div class="ds">
+      在拼字磚或打字拼字裡，每把 10 個新的字練到 💎，就得到一顆蛋。回首頁點蛋就會孵出動物。</div></div>
     <!-- CC BY-NC-SA 的 BY＝姓名標示，跟有沒有營利無關（NC 只管商業使用那一段）。
          這個 App 放在公開的 GitHub Pages 上等於公開散布，這行不能拿掉，但可以低調。 -->
     <div class="helpsec" style="opacity:.45;font-size:10px;margin-top:16px">
@@ -2724,7 +2828,7 @@ function viewShop(){
       <div class="shoppanel">${panel}</div></div>
     ${slots}
     <div class="navrow"><button class="btn btn-stone" id="home">🏠 回首頁</button></div>
-    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚每題 +1<br>Lv61 以後每升一級送一張兌換券（可換 ${TICKET_MAX}💰 以內的東西）</div></div>`;
+    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚／打字拼字每題 +1<br>新精通 10 個字得一顆蛋（動物全收齊後孵蛋改給 +10💰）<br>Lv61 以後每升一級送一張兌換券（可換 ${TICKET_MAX}💰 以內的東西）</div></div>`;
 
   fitThumbs(elView);
   elView.querySelectorAll(".gcell").forEach(b=>b.onclick=()=>{
@@ -2842,6 +2946,7 @@ function viewZoo(){
       <span class="gprice">${on?'🌱 在草地上':has?'點我上草地':''}</span></button>`; }).join("");
   elView.innerHTML=`<div class="card block">
     <div class="q-prompt">🐾 動物圖鑑（${have}／${MONS.length}）</div>
+    ${eggCardHTML()}
     <div class="shopmsg">點一下動物：會唸英文名，同時讓牠上／下首頁草地（最多 ${ZOO_MAX} 隻）</div>
     <div class="grid">${cells}</div>
     <div class="navrow"><button class="btn btn-stone" id="home">🏠 回首頁</button></div></div>`;
@@ -2853,6 +2958,7 @@ function viewZoo(){
     else if(cur.length>=ZOO_MAX){ toast(`草地最多 ${ZOO_MAX} 隻，先讓一隻回家 🙂`,""); return; }
     else cur.push(id);
     z.show=cur; saveStore(); sClick(); spawnCritters(); viewZoo(); });
+  bindEggCard(viewZoo);
   document.getElementById("home").onclick=()=>{ sClick(); viewHome(); };
 }
 
@@ -2889,7 +2995,7 @@ function wrapSub(name){
   window[name]=function(...a){ inSub=true; const r=fn.apply(this,a); renderBack(); return r; };
 }
 ["renderLearn","renderLearnDone","renderRecall","renderRecallDone",
- "renderQ","renderSpell","renderFix","renderQuizDone","renderExamDone"].forEach(wrapSub);
+ "renderQ","renderSpell","renderType","renderFix","renderQuizDone","renderExamDone"].forEach(wrapSub);
 function renderBack(){
   const b=document.getElementById("btnBack"); if(!b) return;
   b.hidden = !(inSub || NAV.length>1);     // 首頁沒有上一頁
@@ -2941,7 +3047,7 @@ document.getElementById("btnVoice").onclick=function(){ store.opt.voice=!store.o
 document.getElementById("btnSound").onclick=function(){ store.opt.sound=!store.opt.sound; saveStore(); this.classList.toggle("on",store.opt.sound); };
 document.getElementById("btnHome").onclick=()=>{ sClick(); NAV.length=0; viewHome(); };
 document.getElementById("btnBack").onclick=()=>{ sClick(); goBack(); };
-document.getElementById("unlockClose").onclick=()=>{ sClick(); document.getElementById("unlockModal").classList.remove("show"); };
+document.getElementById("unlockClose").onclick=()=>{ sClick(); document.getElementById("unlockModal").classList.remove("show"); document.getElementById("unlockName").onclick=null; };
 document.getElementById("btnVoice").classList.toggle("on",!!store.opt.voice);
 document.getElementById("btnSound").classList.toggle("on",!!store.opt.sound);
 renderHUD(); renderBuddy('idle'); spawnCritters(); setTimeout(hideLoading,600);
