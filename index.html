@@ -698,7 +698,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v39｜2026.12.17 劍橋拼字優先 68 字排到最前面";
+const APP_VER = "v40｜2026.12.17 再學一次真的重學＋fish 改魚";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -761,6 +761,26 @@ function renameWord(from, to){
   if(moved) saveStore();
 }
 renameWord("Türkiye", "Turkey");
+// 2026-12-17「再學一次」要真的重學（太一）：進度只認單字，學過的字在 relearn 板塊會被當成已學／已精通。
+// 板塊日期到了就把那些字的 seen／box 清掉一次，讓它回到「沒學過」（wrong 留著；蛋的 zoo.mw 不動，
+// 已算過蛋的字再精通不會再給）。store.relearn 記 "單字|日期" 保證只清一次；
+// 12/18 以前的 relearn 板塊不追溯（目前也沒有）。
+const RELEARN_FROM="2026-12-18";
+store.relearn = store.relearn || {};
+function applyRelearn(){
+  const t=todayKey(); let changed=false;
+  (DATA.units||[]).forEach(u=>{
+    if(u.id<RELEARN_FROM || u.id>t) return;
+    u.words.forEach(w=>{
+      if(!w.relearn) return;
+      const k=keyOf(u.id,w.w), m=k+"|"+u.id;
+      if(store.relearn[m]) return;
+      store.relearn[m]=1; delete store.seen[k]; delete store.box[k]; changed=true;
+    });
+  });
+  if(changed) saveStore();
+}
+applyRelearn();
 
 let S = {uid:null, q:null};
 
@@ -1235,6 +1255,7 @@ function unitProgress(u){
   return {n, learned, mastered, pct:Math.round(mastered/n*100)};
 }
 function viewHome(){
+  applyRelearn();                       // App 開著跨過午夜也會套到當天的 relearn 板塊
   S.uid=null; crumb("選單元"); updateStreak();
   const weak=weakList();
   // 單元一週加五天，一個月就會堆成一面牆。過去的日期自動收進「已完成」，
