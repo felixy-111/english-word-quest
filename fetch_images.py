@@ -169,6 +169,8 @@ OVERRIDE = {
     "favourite": None, "fun": None,
     "flat": 35655,        # 英式 flat＝apartment，用同一張公寓大樓
     # fries：ARASAAC 查無（404），img/fries.png 是手動複製 french fries 那張
+    # ── 2026-12-17 劍橋拼字優先 68 字，唯一新字 cap
+    "cap": 2411,          # 預設 2412 是毛線滑雪帽；跟 baseball cap 同一張紅色鴨舌帽
 }
 # img/big.png 是手工合成的大小對比圖 —— ARASAAC 沒有小三看得懂的「大的」
 # （不是紅方框比大小就是 XL 吊牌）。腳本會跳過已存在的檔，不會蓋掉手工圖。

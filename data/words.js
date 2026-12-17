@@ -21,7 +21,7 @@
 // 老師上課現場加的字走 App 裡的「👩‍🏫 老師：加單字」，存在裝置的 localStorage，
 // 匯出後再灌進這個檔才會跟著上線給孩子。
 window.EN_WORDS = {
-  version: "cs3+m1+starters-2026-12-06",
+  version: "cs3+m1+starters-2026-12-17",
   units: [
     // 來源：安親班 CS3（9/7，Lily 老師）指定的拼字考單字。主題 Save the Earth。
     { id:"2026-09-12", title:"9 / 12", sub:"星期六", words:[
@@ -676,298 +676,326 @@ window.EN_WORDS = {
       {w:"hers", pos:"pron.", zh:"她的（東西）（It's hers.）", emoji:"👚", chunks:""},
       {w:"be", pos:"v.", zh:"是（am／is／are 的原形）", emoji:"😊", chunks:""}
     ]},
-    { id:"2026-12-18", title:"12 / 18", sub:"星期五 · 劍橋 Starters ⑧ 動物 · 動作", words:[
+    // ─────────────────────────────────────────────────────────────────────
+    // 2026-12-17 劍橋 Starters 拼字優先（太一在 12_拼字優先級 勾的 68 字，照勾選順序）：
+    // 12/18–1/6 先排這 68 字、每天 6 字。已經排在後面的字直接搬過來（不重複）；
+    // 12/17 以前學過的 20 字「再學一次」（同字不同 uid，欄位照抄原本那筆）：
+    // train, plane, robot, fish, man, cupboard, lorry, onion, woman, garden, burger, bread, fries, hippo, bike, boat, kite, tomato, black, red。
+    // 新增 1 字：cap（原本只有 baseball cap）。
+    // 原本 12/18–1/22 被擠掉的字：A／B 級照原本順序接在後面排到 1/22，
+    // 1/22 剩的 3 格補 C 級的前 3 個（come、get、choose）；其餘 C 級（含口語、虛詞）
+    // 搬到考後 1/25 起最前面，原本考後的 VB 板塊順延，一天 6 字重新排滿。
+    // ─────────────────────────────────────────────────────────────────────
+    { id:"2026-12-18", title:"12 / 18", sub:"星期五 · 劍橋 Starters ⑧ 拼字優先 交通 · 水果 · 動物", words:[
+      {w:"train",     pos:"n.", zh:"火車",         emoji:"🚆", chunks:""},
+      {w:"helicopter", pos:"n.", zh:"直升機",     emoji:"🚁", chunks:"he-li-cop-ter"},
+      {w:"watermelon", pos:"n.", zh:"西瓜", emoji:"🍉", chunks:"wa-ter-me-lon"},
+      {w:"monkey", pos:"n.", zh:"猴子", emoji:"🐒", chunks:"mon-key"},
+      {w:"tree", pos:"n.", zh:"樹", emoji:"🌳", chunks:""},
+      {w:"spider", pos:"n.", zh:"蜘蛛", emoji:"🕷️", chunks:"spi-der"}
+    ]},
+    { id:"2026-12-20", title:"12 / 20", sub:"星期日 · 劍橋 Starters ⑨ 拼字優先 動物 · 水果 · 交通", words:[
+      {w:"chicken", pos:"n.", zh:"雞；雞肉", emoji:"🐔", chunks:"chi-cken"},
+      {w:"plane",     pos:"n.", zh:"飛機",         emoji:"✈️", chunks:""},
+      {w:"lime", pos:"n.", zh:"萊姆", emoji:"🍈", chunks:""},
+      {w:"banana", pos:"n.", zh:"香蕉", emoji:"🍌", chunks:"ba-na-na"},
+      {w:"robot", pos:"n.", zh:"機器人", emoji:"🤖", chunks:"ro-bot"},
+      {w:"fish",     pos:"v./n.", zh:"釣魚；魚肉", emoji:"🎣", chunks:""}
+    ]},
+    { id:"2026-12-21", title:"12 / 21", sub:"星期一 · 劍橋 Starters ⑩ 拼字優先 衣服 · 人物 · 食物 · 家裡", words:[
+      {w:"cap", pos:"n.", zh:"鴨舌帽；棒球帽", emoji:"🧢", chunks:""},
+      {w:"man",   pos:"n.",   zh:"男人",       emoji:"👨", chunks:""},
+      {w:"sausage", pos:"n.", zh:"香腸", emoji:"🌭", chunks:"sau-sage"},
+      {w:"cupboard", pos:"n.", zh:"櫥櫃", emoji:"🗄️", chunks:"cupboard", silent:"p"},
+      {w:"skateboard", pos:"n.", zh:"滑板", emoji:"🛹", chunks:"skate-board"},
+      {w:"pineapple", pos:"n.", zh:"鳳梨", emoji:"🍍", chunks:"pine-a-pple"}
+    ]},
+    { id:"2026-12-23", title:"12 / 23", sub:"星期三 · 劍橋 Starters ⑪ 拼字優先 學校 · 家裡 · 交通 · 動物", words:[
+      {w:"rubber", pos:"n.", zh:"橡皮擦（英式；美式 eraser）", emoji:"🩹", chunks:"ru-bber"},
+      {w:"juice", pos:"n.", zh:"果汁", emoji:"🧃", chunks:""},
+      {w:"bedroom", pos:"n.", zh:"臥室", emoji:"🛏️", chunks:"bed-room"},
+      {w:"lorry",     pos:"n.", zh:"卡車",         emoji:"🚚", chunks:"lo-rry"},
+      {w:"mouse", pos:"n.", zh:"老鼠（複數 mice）", emoji:"🐭", chunks:""},
+      {w:"foot", pos:"n.", zh:"腳（複數 feet）", emoji:"🦶", chunks:""}
+    ]},
+    { id:"2026-12-25", title:"12 / 25", sub:"星期五 · 劍橋 Starters ⑫ 拼字優先 東西 · 人物 · 蔬果", words:[
+      {w:"computer", pos:"n.", zh:"電腦", emoji:"💻", chunks:"com-pu-ter"},
+      {w:"painting", pos:"n.", zh:"畫作", emoji:"🎨", chunks:"pain-ting"},
+      {w:"onion",         pos:"n.", zh:"洋蔥",    emoji:"🧅", chunks:"on-ion"},
+      {w:"woman", pos:"n.",   zh:"女人",       emoji:"👩", chunks:"wo-man"},
+      {w:"garden", pos:"n.", zh:"花園", emoji:"🌷", chunks:"gar-den"},
+      {w:"apple", pos:"n.", zh:"蘋果", emoji:"🍎", chunks:"a-pple"}
+    ]},
+    { id:"2026-12-27", title:"12 / 27", sub:"星期日 · 劍橋 Starters ⑬ 拼字優先 身體 · 玩具 · 食物", words:[
+      {w:"mouth", pos:"n.", zh:"嘴巴", emoji:"👄", chunks:""},
+      {w:"teddy", pos:"n.", zh:"泰迪熊", emoji:"🧸", chunks:"te-ddy"},
+      {w:"coconut", pos:"n.", zh:"椰子", emoji:"🥥", chunks:"co-co-nut"},
+      {w:"burger", pos:"n.", zh:"漢堡", emoji:"🍔", chunks:"bur-ger"},
+      {w:"bread", pos:"n.", zh:"麵包", emoji:"🍞", chunks:""},
+      {w:"fries", pos:"n.", zh:"薯條（英式 chips）", emoji:"🍟", chunks:""}
+    ]},
+    { id:"2026-12-28", title:"12 / 28", sub:"星期一 · 劍橋 Starters ⑭ 拼字優先 水果 · 動物 · 交通 · 玩具", words:[
+      {w:"grape", pos:"n.", zh:"葡萄", emoji:"🍇", chunks:""},
+      {w:"hippo", pos:"n.", zh:"河馬", emoji:"🦛", chunks:"hi-ppo"},
+      {w:"ruler", pos:"n.", zh:"尺", emoji:"📏", chunks:"ru-ler"},
+      {w:"bike",       pos:"n.", zh:"腳踏車", emoji:"🚲", chunks:""},
+      {w:"boat",       pos:"n.", zh:"船",         emoji:"⛵", chunks:""},
+      {w:"doll",     pos:"n.", zh:"玩偶",   emoji:"🪆", chunks:""}
+    ]},
+    { id:"2026-12-30", title:"12 / 30", sub:"星期三 · 劍橋 Starters ⑮ 拼字優先 身體 · 玩具 · 食物", words:[
+      {w:"hair", pos:"n.", zh:"頭髮", emoji:"💇", chunks:""},
+      {w:"kite",   pos:"n.", zh:"風箏",   emoji:"🪁", chunks:""},
+      {w:"nose", pos:"n.", zh:"鼻子", emoji:"👃", chunks:""},
+      {w:"rice", pos:"n.", zh:"飯", emoji:"🍚", chunks:""},
+      {w:"eat", pos:"v.", zh:"吃", emoji:"🍽️", chunks:""},
+      {w:"milk", pos:"n.", zh:"牛奶", emoji:"🥛", chunks:""}
+    ]},
+    { id:"2027-01-01", title:"1 / 1", sub:"星期五 · 劍橋 Starters ⑯ 拼字優先 東西 · 蔬果 · 顏色", words:[
+      {w:"mat", pos:"n.", zh:"墊子", emoji:"🟫", chunks:""},
+      {w:"camera",   pos:"n.", zh:"照相機", emoji:"📷", chunks:"ca-me-ra"},
+      {w:"tomato",      pos:"n.", zh:"番茄",        emoji:"🍅", chunks:"to-ma-to"},
+      {w:"black",   pos:"adj.", zh:"黑色", emoji:"⚫", chunks:""},
+      {w:"mango", pos:"n.", zh:"芒果", emoji:"🥭", chunks:"man-go"},
+      {w:"baby", pos:"n.", zh:"嬰兒；寶寶", emoji:"👶", chunks:"ba-by"}
+    ]},
+    { id:"2027-01-03", title:"1 / 3", sub:"星期日 · 劍橋 Starters ⑰ 拼字優先 家具 · 動物 · 身體 · 水果", words:[
+      {w:"desk",       pos:"n.", zh:"書桌",   emoji:"🪑", chunks:""},
+      {w:"duck", pos:"n.", zh:"鴨子", emoji:"🦆", chunks:""},
+      {w:"hand", pos:"n.", zh:"手", emoji:"✋", chunks:""},
+      {w:"kiwi", pos:"n.", zh:"奇異果", emoji:"🥝", chunks:"ki-wi"},
+      {w:"sofa", pos:"n.", zh:"沙發", emoji:"🛋️", chunks:"so-fa"},
+      {w:"bag", pos:"n.", zh:"包包；書包", emoji:"🎒", chunks:""}
+    ]},
+    { id:"2027-01-04", title:"1 / 4", sub:"星期一 · 劍橋 Starters ⑱ 拼字優先 顏色 · 水果 · 食物", words:[
+      {w:"red",    pos:"adj.", zh:"紅色", emoji:"🔴", chunks:""},
+      {w:"pear", pos:"n.", zh:"梨子", emoji:"🍐", chunks:""},
+      {w:"lemon", pos:"n.", zh:"檸檬", emoji:"🍋", chunks:"le-mon"},
+      {w:"water", pos:"n.", zh:"水", emoji:"💧", chunks:"wa-ter"},
+      {w:"ice cream", pos:"n.", zh:"冰淇淋", emoji:"🍦", chunks:""},
+      {w:"food", pos:"n.", zh:"食物", emoji:"🍱", chunks:""}
+    ]},
+    { id:"2027-01-06", title:"1 / 6", sub:"星期三 · 劍橋 Starters ⑲ 食物 · 動物", words:[
+      {w:"fruit", pos:"n.", zh:"水果", emoji:"🍓", chunks:""},
+      {w:"meat", pos:"n.", zh:"肉", emoji:"🥩", chunks:""},
       {w:"cow", pos:"n.", zh:"乳牛", emoji:"🐄", chunks:""},
       {w:"donkey", pos:"n.", zh:"驢子", emoji:"🫏", chunks:"don-key"},
       {w:"bee", pos:"n.", zh:"蜜蜂", emoji:"🐝", chunks:""},
-      {w:"jellyfish", pos:"n.", zh:"水母", emoji:"🪼", chunks:"je-lly-fish"},
-      {w:"come", pos:"v.", zh:"來", emoji:"👋", chunks:""},
-      {w:"get", pos:"v.", zh:"拿到；得到", emoji:"🤲", chunks:""}
+      {w:"jellyfish", pos:"n.", zh:"水母", emoji:"🪼", chunks:"je-lly-fish"}
     ]},
-    { id:"2026-12-20", title:"12 / 20", sub:"星期日 · 劍橋 Starters ⑨ 家人朋友 · 動作", words:[
+    { id:"2027-01-08", title:"1 / 8", sub:"星期五 · 劍橋 Starters ⑳ 家人朋友 · 食物 · 學校", words:[
       {w:"father", pos:"n.", zh:"父親", emoji:"👨", chunks:"fa-ther"},
       {w:"friend", pos:"n.", zh:"朋友", emoji:"🧑‍🤝‍🧑", chunks:""},
       {w:"child", pos:"n.", zh:"孩子", emoji:"🧒", chunks:""},
       {w:"children", pos:"n.", zh:"孩子們（child 的複數）", emoji:"👧", chunks:"chil-dren"},
-      {w:"choose", pos:"v.", zh:"選", emoji:"☝️", chunks:""},
-      {w:"count", pos:"v.", zh:"數（數數）", emoji:"🔢", chunks:""}
-    ]},
-    { id:"2026-12-21", title:"12 / 21", sub:"星期一 · 劍橋 Starters ⑩ 水果 · 動作", words:[
       {w:"bean", pos:"n.", zh:"豆子", emoji:"🫘", chunks:""},
-      {w:"grape", pos:"n.", zh:"葡萄", emoji:"🍇", chunks:""},
-      {w:"kiwi", pos:"n.", zh:"奇異果", emoji:"🥝", chunks:"ki-wi"},
-      {w:"fruit", pos:"n.", zh:"水果", emoji:"🍓", chunks:""},
-      {w:"catch", pos:"v.", zh:"接住；抓", emoji:"🧤", chunks:""},
-      {w:"clap", pos:"v.", zh:"拍手", emoji:"👏", chunks:""}
+      {w:"keyboard", pos:"n.", zh:"鍵盤", emoji:"⌨️", chunks:"key-board"}
     ]},
-    { id:"2026-12-23", title:"12 / 23", sub:"星期三 · 劍橋 Starters ⑪ 學校 · 動作", words:[
-      {w:"computer", pos:"n.", zh:"電腦", emoji:"💻", chunks:"com-pu-ter"},
-      {w:"keyboard", pos:"n.", zh:"鍵盤", emoji:"⌨️", chunks:"key-board"},
+    { id:"2027-01-10", title:"1 / 10", sub:"星期日 · 劍橋 Starters ㉑ 學校 · 玩具運動", words:[
       {w:"crayon", pos:"n.", zh:"蠟筆", emoji:"🖍️", chunks:"cray-on"},
       {w:"drawing", pos:"n.", zh:"圖畫", emoji:"🖼️", chunks:"draw-ing"},
-      {w:"complete", pos:"v.", zh:"完成", emoji:"✅", chunks:"com-plete"},
-      {w:"end", pos:"n.", zh:"結尾；最後", emoji:"🔚", chunks:""}
-    ]},
-    { id:"2026-12-25", title:"12 / 25", sub:"星期五 · 劍橋 Starters ⑫ 玩具運動 · 形容詞", words:[
       {w:"balloon", pos:"n.", zh:"氣球", emoji:"🎈", chunks:"ba-lloon"},
       {w:"bat", pos:"n.", zh:"球棒", emoji:"🏏", chunks:""},
       {w:"board game", pos:"n.", zh:"桌遊", emoji:"🎲", chunks:""},
-      {w:"baseball cap", pos:"n.", zh:"棒球帽", emoji:"🧢", chunks:""},
-      {w:"fantastic", pos:"adj.", zh:"太棒了；好極了", emoji:"🤩", chunks:"fan-ta-stic"},
-      {w:"great", pos:"adj.", zh:"很棒的", emoji:"🌟", chunks:""}
+      {w:"baseball cap", pos:"n.", zh:"棒球帽", emoji:"🧢", chunks:""}
     ]},
-    { id:"2026-12-27", title:"12 / 27", sub:"星期日 · 劍橋 Starters ⑬ 地方 · 形容詞", words:[
+    { id:"2027-01-11", title:"1 / 11", sub:"星期一 · 劍橋 Starters ㉒ 地方 · 東西 · 人物", words:[
       {w:"apartment", pos:"n.", zh:"公寓（英式 flat）", emoji:"🏢", chunks:"a-part-ment"},
       {w:"flat", pos:"n.", zh:"公寓（英式；美式 apartment）", emoji:"🏢", chunks:""},
       {w:"bookshop", pos:"n.", zh:"書店（美式 bookstore）", emoji:"📚", chunks:"book-shop"},
       {w:"handbag", pos:"n.", zh:"手提包", emoji:"👜", chunks:"hand-bag"},
-      {w:"favourite", pos:"adj.", zh:"最喜歡的（美式拼 favorite）", emoji:"❤️", chunks:""},
-      {w:"fun", pos:"n./adj.", zh:"好玩（的）", emoji:"🎉", chunks:""}
-    ]},
-    { id:"2026-12-28", title:"12 / 28", sub:"星期一 · 劍橋 Starters ⑭ 身體食物 · 形容詞", words:[
-      {w:"foot", pos:"n.", zh:"腳（複數 feet）", emoji:"🦶", chunks:""},
-      {w:"food", pos:"n.", zh:"食物", emoji:"🍱", chunks:""},
       {w:"classmate", pos:"n.", zh:"同學", emoji:"🧑‍🤝‍🧑", chunks:"class-mate"},
-      {w:"kid", pos:"n.", zh:"小孩", emoji:"🧒", chunks:""},
-      {w:"funny", pos:"adj.", zh:"好笑的", emoji:"😂", chunks:"fu-nny"},
-      {w:"double", pos:"adj.", zh:"兩個一樣的（拼字說 double l＝ll）", emoji:"✌️", chunks:"dou-ble"}
+      {w:"kid", pos:"n.", zh:"小孩", emoji:"🧒", chunks:""}
     ]},
-    { id:"2026-12-30", title:"12 / 30", sub:"星期三 · 劍橋 Starters ⑮ 介系詞 · 口語（再學一次）", words:[
+    { id:"2027-01-13", title:"1 / 13", sub:"星期三 · 劍橋 Starters ㉓ 人物 · 顏色 · 運動", words:[
       {w:"alien", pos:"n.", zh:"外星人", emoji:"👽", chunks:"a-li-en"},
-      {w:"hooray", pos:"interj.", zh:"萬歲；好耶", emoji:"🎉", chunks:"hoo-ray"},
+      {w:"brown",  pos:"adj.", zh:"棕色；咖啡色", emoji:"🟤", chunks:""},
+      {w:"grey",   pos:"adj.", zh:"灰色（美式拼 gray）", emoji:"🩶", chunks:""},
+      {w:"badminton",  pos:"n.", zh:"羽毛球", emoji:"🏸", chunks:"bad-min-ton"},
+      {w:"baseball",   pos:"n.", zh:"棒球",   emoji:"⚾", chunks:"base-ball"},
+      {w:"hockey",     pos:"n.", zh:"曲棍球", emoji:"🏒", chunks:"ho-ckey"}
+    ]},
+    { id:"2027-01-15", title:"1 / 15", sub:"星期五 · 劍橋 Starters ㉔ 運動 · 東西 · 家人", words:[
+      {w:"football",     pos:"n.", zh:"足球（英式說法）", emoji:"⚽", chunks:"foot-ball"},
+      {w:"board",     pos:"n.", zh:"板子（黑板／白板）", emoji:"🧑‍🏫", chunks:""},
+      {w:"bath",       pos:"n.", zh:"洗澡（泡澡）", emoji:"🛁", chunks:""},
+      {w:"guitar",     pos:"n.", zh:"吉他", emoji:"🎸", chunks:"gui-tar",    teacherOnly:true},
+      {w:"chocolate",     pos:"n.", zh:"巧克力",  emoji:"🍫", chunks:""},
+      {w:"cousin", pos:"n.", zh:"表（堂）兄弟姊妹", emoji:"👦", chunks:"cou-sin"}
+    ]},
+    { id:"2027-01-17", title:"1 / 17", sub:"星期日 · 劍橋 Starters ㉕ 人物 · 東西 · 動物", words:[
+      {w:"sister", pos:"n.", zh:"姊妹", emoji:"👧", chunks:"si-ster"},
+      {w:"person", pos:"n.", zh:"人（複數 people）", emoji:"🧑", chunks:"per-son"},
+      {w:"music", pos:"n.", zh:"音樂", emoji:"🎵", chunks:"mu-sic"},
+      {w:"rug", pos:"n.", zh:"小地毯", emoji:"🟫", chunks:""},
+      {w:"poster", pos:"n.", zh:"海報", emoji:"🖼️", chunks:"po-ster"},
+      {w:"tail", pos:"n.", zh:"尾巴", emoji:"🐒", chunks:""}
+    ]},
+    { id:"2027-01-18", title:"1 / 18", sub:"星期一 · 劍橋 Starters ㉖ 運動 · 動物 · 衣服", words:[
+      {w:"tennis racket", pos:"n.", zh:"網球拍", emoji:"🎾", chunks:""},
+      {w:"pet", pos:"n.", zh:"寵物", emoji:"🐕", chunks:""},
+      {w:"skirt", pos:"n.", zh:"裙子", emoji:"👗", chunks:""},
+      {w:"tablet", pos:"n.", zh:"平板電腦", emoji:"📱", chunks:"ta-blet"},
+      {w:"zebra", pos:"n.", zh:"斑馬", emoji:"🦓", chunks:"ze-bra"},
+      {w:"shorts", pos:"n.", zh:"短褲", emoji:"🩳", chunks:""}
+    ]},
+    { id:"2027-01-20", title:"1 / 20", sub:"星期三 · 劍橋 Starters ㉗ 食物 · 地方 · 動物", words:[
+      {w:"meatballs", pos:"n.", zh:"肉丸", emoji:"🍝", chunks:"meat-balls"},
+      {w:"sand", pos:"n.", zh:"沙子", emoji:"🏖️", chunks:""},
+      {w:"store", pos:"n.", zh:"商店", emoji:"🏪", chunks:""},
+      {w:"playground", pos:"n.", zh:"遊樂場；操場", emoji:"🛝", chunks:"play-ground"},
+      {w:"shell", pos:"n.", zh:"貝殼", emoji:"🐚", chunks:""},
+      {w:"polar bear", pos:"n.", zh:"北極熊", emoji:"🐻‍❄️", chunks:""}
+    ]},
+    { id:"2027-01-22", title:"1 / 22", sub:"星期五 · 劍橋 Starters ㉘ 綜合 · 動作", words:[
+      {w:"smile", pos:"v./n.", zh:"微笑", emoji:"😊", chunks:""},
+      {w:"pie", pos:"n.", zh:"派", emoji:"🥧", chunks:""},
+      {w:"truck", pos:"n.", zh:"卡車", emoji:"🚚", chunks:""},
+      {w:"come", pos:"v.", zh:"來", emoji:"👋", chunks:""},
+      {w:"get", pos:"v.", zh:"拿到；得到", emoji:"🤲", chunks:""},
+      {w:"choose", pos:"v.", zh:"選", emoji:"☝️", chunks:""}
+    ]},
+    // ─────────────────────────────────────────────────────────────────────
+    // 考後（2027-01-25 起）：先排從考前擠出來的 Starters C 級字，
+    // 再接原本 12/6–1/8 搬來的 VB 動詞／動物／身體／衣服／家人／食物／家（字與順序不變）。
+    // ─────────────────────────────────────────────────────────────────────
+    { id:"2027-01-25", title:"1 / 25", sub:"星期一 · 劍橋 Starters 補充 ① 動作 · 形容詞", words:[
+      {w:"count", pos:"v.", zh:"數（數數）", emoji:"🔢", chunks:""},
+      {w:"catch", pos:"v.", zh:"接住；抓", emoji:"🧤", chunks:""},
+      {w:"clap", pos:"v.", zh:"拍手", emoji:"👏", chunks:""},
+      {w:"complete", pos:"v.", zh:"完成", emoji:"✅", chunks:"com-plete"},
+      {w:"end", pos:"n.", zh:"結尾；最後", emoji:"🔚", chunks:""},
+      {w:"fantastic", pos:"adj.", zh:"太棒了；好極了", emoji:"🤩", chunks:"fan-ta-stic"}
+    ]},
+    { id:"2027-01-27", title:"1 / 27", sub:"星期三 · 劍橋 Starters 補充 ② 形容詞 · 口語", words:[
+      {w:"great", pos:"adj.", zh:"很棒的", emoji:"🌟", chunks:""},
+      {w:"favourite", pos:"adj.", zh:"最喜歡的（美式拼 favorite）", emoji:"❤️", chunks:""},
+      {w:"fun", pos:"n./adj.", zh:"好玩（的）", emoji:"🎉", chunks:""},
+      {w:"funny", pos:"adj.", zh:"好笑的", emoji:"😂", chunks:"fu-nny"},
+      {w:"double", pos:"adj.", zh:"兩個一樣的（拼字說 double l＝ll）", emoji:"✌️", chunks:"dou-ble"},
+      {w:"hooray", pos:"interj.", zh:"萬歲；好耶", emoji:"🎉", chunks:"hoo-ray"}
+    ]},
+    { id:"2027-01-29", title:"1 / 29", sub:"星期五 · 劍橋 Starters 補充 ③ 介系詞 · 時間", words:[
       {w:"bye", pos:"excl.", zh:"再見", emoji:"👋", chunks:""},
       {w:"behind", pos:"prep.", zh:"在…後面", emoji:"🔙", chunks:"be-hind"},
       {w:"between", pos:"prep.", zh:"在…中間", emoji:"↔️", chunks:"be-tween"},
-      {w:"in front of", pos:"prep.", zh:"在…前面", emoji:"⏩", chunks:""}
-    ]},
-    { id:"2027-01-01", title:"1 / 1", sub:"星期五 · 劍橋 Starters ⑯ 時間顏色（再學一次）", words:[
+      {w:"in front of", pos:"prep.", zh:"在…前面", emoji:"⏩", chunks:""},
       {w:"afternoon", pos:"n.", zh:"下午",   emoji:"🌤️", chunks:"af-ter-noon"},
-      {w:"evening",   pos:"n.", zh:"傍晚；晚上", emoji:"🌇", chunks:"eve-ning"},
-      {w:"brown",  pos:"adj.", zh:"棕色；咖啡色", emoji:"🟤", chunks:""},
-      {w:"grey",   pos:"adj.", zh:"灰色（美式拼 gray）", emoji:"🩶", chunks:""},
+      {w:"evening",   pos:"n.", zh:"傍晚；晚上", emoji:"🌇", chunks:"eve-ning"}
+    ]},
+    { id:"2027-01-31", title:"1 / 31", sub:"星期日 · 劍橋 Starters 補充 ④ 動作 · 學校", words:[
       {w:"ask",       pos:"v.", zh:"詢問；要求",       emoji:"🙋", chunks:""},
-      {w:"know",   pos:"v.", zh:"知道",     emoji:"💡", chunks:"know", silent:"k"}
-    ]},
-    { id:"2027-01-03", title:"1 / 3", sub:"星期日 · 劍橋 Starters ⑰ 運動（再學一次）", words:[
-      {w:"badminton",  pos:"n.", zh:"羽毛球", emoji:"🏸", chunks:"bad-min-ton"},
-      {w:"baseball",   pos:"n.", zh:"棒球",   emoji:"⚾", chunks:"base-ball"},
-      {w:"hockey",     pos:"n.", zh:"曲棍球", emoji:"🏒", chunks:"ho-ckey"},
-      {w:"football",     pos:"n.", zh:"足球（英式說法）", emoji:"⚽", chunks:"foot-ball"},
+      {w:"know",   pos:"v.", zh:"知道",     emoji:"💡", chunks:"know", silent:"k"},
       {w:"bounce",   pos:"v.", zh:"彈跳",   emoji:"⛹️", chunks:""},
-      {w:"enjoy",    pos:"v.", zh:"享受",       emoji:"😊", chunks:"en-joy"}
-    ]},
-    { id:"2027-01-04", title:"1 / 4", sub:"星期一 · 劍橋 Starters ⑱ 學校（再學一次）", words:[
-      {w:"bag", pos:"n.", zh:"包包；書包", emoji:"🎒", chunks:""},
-      {w:"desk",       pos:"n.", zh:"書桌",   emoji:"🪑", chunks:""},
-      {w:"board",     pos:"n.", zh:"板子（黑板／白板）", emoji:"🧑‍🏫", chunks:""},
+      {w:"enjoy",    pos:"v.", zh:"享受",       emoji:"😊", chunks:"en-joy"},
       {w:"alphabet", pos:"n.", zh:"字母（全部）", emoji:"🔤", chunks:"al-pha-bet"},
-      {w:"correct", pos:"v.", zh:"訂正；正確", emoji:"✅", chunks:"co-rrect"},
-      {w:"example", pos:"n.", zh:"例子；範例", emoji:"📝", chunks:"ex-am-ple"}
+      {w:"correct", pos:"v.", zh:"訂正；正確", emoji:"✅", chunks:"co-rrect"}
     ]},
-    { id:"2027-01-06", title:"1 / 6", sub:"星期三 · 劍橋 Starters ⑲ 東西 · 動作（再學一次）", words:[
-      {w:"bath",       pos:"n.", zh:"洗澡（泡澡）", emoji:"🛁", chunks:""},
-      {w:"camera",   pos:"n.", zh:"照相機", emoji:"📷", chunks:"ca-me-ra"},
-      {w:"doll",     pos:"n.", zh:"玩偶",   emoji:"🪆", chunks:""},
-      {w:"guitar",     pos:"n.", zh:"吉他", emoji:"🎸", chunks:"gui-tar",    teacherOnly:true},
+    { id:"2027-02-01", title:"2 / 1", sub:"星期一 · 劍橋 Starters 補充 ⑤ 學校 · 動作", words:[
+      {w:"example", pos:"n.", zh:"例子；範例", emoji:"📝", chunks:"ex-am-ple"},
       {w:"close",   pos:"v.", zh:"關閉",       emoji:"🚪", chunks:""},
-      {w:"find",   pos:"v.", zh:"找到",     emoji:"🔍", chunks:""}
-    ]},
-    { id:"2027-01-08", title:"1 / 8", sub:"星期五 · 劍橋 Starters ⑳ 綜合（再學一次）", words:[
-      {w:"chocolate",     pos:"n.", zh:"巧克力",  emoji:"🍫", chunks:""},
-      {w:"cousin", pos:"n.", zh:"表（堂）兄弟姊妹", emoji:"👦", chunks:"cou-sin"},
-      {w:"helicopter", pos:"n.", zh:"直升機",     emoji:"🚁", chunks:"he-li-cop-ter"},
+      {w:"find",   pos:"v.", zh:"找到",     emoji:"🔍", chunks:""},
       {w:"English", pos:"n.", zh:"英語",       emoji:"🔤", chunks:"En-glish"},
       {w:"cross",   pos:"v.", zh:"打叉 ×；交叉", emoji:"❌", chunks:""},
       {w:"drive",       pos:"v.", zh:"開（車）",   emoji:"🚌", chunks:""}
     ]},
-    { id:"2027-01-10", title:"1 / 10", sub:"星期日 · 劍橋 Starters ㉑ 綜合", words:[
+    { id:"2027-02-03", title:"2 / 3", sub:"星期三 · 劍橋 Starters 補充 ⑥ 形容詞 · 疑問詞", words:[
       {w:"hobby",        pos:"n.", zh:"嗜好", emoji:"🧩", chunks:"ho-bby"},
       {w:"beautiful", pos:"adj.", zh:"漂亮的", emoji:"🌸", chunks:"beau-ti-ful"},
       {w:"dirty", pos:"adj.", zh:"髒的",   emoji:"🧦", chunks:"dir-ty"},
-      {w:"sister", pos:"n.", zh:"姊妹", emoji:"👧", chunks:"si-ster"},
       {w:"which", pos:"pron.", zh:"哪一個", emoji:"🤔", chunks:""},
-      {w:"who", pos:"pron.", zh:"誰", emoji:"🙋", chunks:"who", silent:"w"}
+      {w:"who", pos:"pron.", zh:"誰", emoji:"🙋", chunks:"who", silent:"w"},
+      {w:"please", pos:"adv.", zh:"請", emoji:"🙏", chunks:""}
     ]},
-    { id:"2027-01-11", title:"1 / 11", sub:"星期一 · 劍橋 Starters ㉒ 綜合", words:[
-      {w:"person", pos:"n.", zh:"人（複數 people）", emoji:"🧑", chunks:"per-son"},
-      {w:"music", pos:"n.", zh:"音樂", emoji:"🎵", chunks:"mu-sic"},
-      {w:"please", pos:"adv.", zh:"請", emoji:"🙏", chunks:""},
-      {w:"rug", pos:"n.", zh:"小地毯", emoji:"🟫", chunks:""},
-      {w:"poster", pos:"n.", zh:"海報", emoji:"🖼️", chunks:"po-ster"},
-      {w:"skateboard", pos:"n.", zh:"滑板", emoji:"🛹", chunks:"skate-board"}
-    ]},
-    { id:"2027-01-13", title:"1 / 13", sub:"星期三 · 劍橋 Starters ㉓ 綜合", words:[
-      {w:"tail", pos:"n.", zh:"尾巴", emoji:"🐒", chunks:""},
-      {w:"mouth", pos:"n.", zh:"嘴巴", emoji:"👄", chunks:""},
+    { id:"2027-02-05", title:"2 / 5", sub:"星期五 · 劍橋 Starters 補充 ⑦ 口語", words:[
       {w:"thing", pos:"n.", zh:"東西", emoji:"📦", chunks:""},
       {w:"me too", pos:"phr.", zh:"我也是", emoji:"🙋", chunks:""},
-      {w:"tennis racket", pos:"n.", zh:"網球拍", emoji:"🎾", chunks:""},
-      {w:"would like", pos:"phr.", zh:"想要（禮貌的說法）", emoji:"🙏", chunks:""}
-    ]},
-    { id:"2027-01-15", title:"1 / 15", sub:"星期五 · 劍橋 Starters ㉔ 綜合", words:[
+      {w:"would like", pos:"phr.", zh:"想要（禮貌的說法）", emoji:"🙏", chunks:""},
       {w:"pardon", pos:"interj.", zh:"什麼？（請再說一次）", emoji:"👂", chunks:"par-don"},
-      {w:"pet", pos:"n.", zh:"寵物", emoji:"🐕", chunks:""},
-      {w:"skirt", pos:"n.", zh:"裙子", emoji:"👗", chunks:""},
       {w:"well done", pos:"phr.", zh:"做得好", emoji:"👏", chunks:""},
-      {w:"let's", pos:"phr.", zh:"我們來…吧", emoji:"🙌", chunks:""},
-      {w:"tablet", pos:"n.", zh:"平板電腦", emoji:"📱", chunks:"ta-blet"}
+      {w:"let's", pos:"phr.", zh:"我們來…吧", emoji:"🙌", chunks:""}
     ]},
-    { id:"2027-01-17", title:"1 / 17", sub:"星期日 · 劍橋 Starters ㉕ 綜合", words:[
-      {w:"ruler", pos:"n.", zh:"尺", emoji:"📏", chunks:"ru-ler"},
-      {w:"zebra", pos:"n.", zh:"斑馬", emoji:"🦓", chunks:"ze-bra"},
-      {w:"nose", pos:"n.", zh:"鼻子", emoji:"👃", chunks:""},
+    { id:"2027-02-07", title:"2 / 7", sub:"星期日 · 劍橋 Starters 補充 ⑧ 綜合", words:[
       {w:"see you", pos:"phr.", zh:"再見（待會見）", emoji:"👋", chunks:""},
       {w:"whose", pos:"pron.", zh:"誰的", emoji:"🙋", chunks:"whose", silent:"w"},
-      {w:"shorts", pos:"n.", zh:"短褲", emoji:"🩳", chunks:""}
-    ]},
-    { id:"2027-01-18", title:"1 / 18", sub:"星期一 · 劍橋 Starters ㉖ 綜合", words:[
-      {w:"meatballs", pos:"n.", zh:"肉丸", emoji:"🍝", chunks:"meat-balls"},
-      {w:"sand", pos:"n.", zh:"沙子", emoji:"🏖️", chunks:""},
-      {w:"store", pos:"n.", zh:"商店", emoji:"🏪", chunks:""},
       {w:"scary", pos:"adj.", zh:"可怕的", emoji:"👻", chunks:"sca-ry"},
-      {w:"rubber", pos:"n.", zh:"橡皮擦（英式；美式 eraser）", emoji:"🩹", chunks:"ru-bber"},
-      {w:"playground", pos:"n.", zh:"遊樂場；操場", emoji:"🛝", chunks:"play-ground"}
-    ]},
-    { id:"2027-01-20", title:"1 / 20", sub:"星期三 · 劍橋 Starters ㉗ 綜合", words:[
-      {w:"teddy", pos:"n.", zh:"泰迪熊", emoji:"🧸", chunks:"te-ddy"},
-      {w:"painting", pos:"n.", zh:"畫作", emoji:"🎨", chunks:"pain-ting"},
-      {w:"shell", pos:"n.", zh:"貝殼", emoji:"🐚", chunks:""},
       {w:"wave", pos:"v.", zh:"揮手", emoji:"👋", chunks:""},
-      {w:"polar bear", pos:"n.", zh:"北極熊", emoji:"🐻‍❄️", chunks:""},
-      {w:"smile", pos:"v./n.", zh:"微笑", emoji:"😊", chunks:""}
-    ]},
-    { id:"2027-01-22", title:"1 / 22", sub:"星期五 · 劍橋 Starters ㉘ 綜合", words:[
-      {w:"pie", pos:"n.", zh:"派", emoji:"🥧", chunks:""},
-      {w:"rice", pos:"n.", zh:"飯", emoji:"🍚", chunks:""},
-      {w:"sausage", pos:"n.", zh:"香腸", emoji:"🌭", chunks:"sau-sage"},
       {w:"skateboarding", pos:"n.", zh:"滑滑板（運動）", emoji:"🛹", chunks:"skate-boar-ding"},
-      {w:"truck", pos:"n.", zh:"卡車", emoji:"🚚", chunks:""},
       {w:"silly", pos:"adj.", zh:"傻的；好笑的", emoji:"🤪", chunks:"si-lly"}
     ]},
-    // ─────────────────────────────────────────────────────────────────────
-    // 考後（2027-01-25 起）：原本排在 12/6–1/8 的 20 個板塊，字與順序不變，順延到這裡。
-    // ─────────────────────────────────────────────────────────────────────
-    { id:"2027-01-25", title:"1 / 25", sub:"星期一 · VB 動詞 4", words:[
+    { id:"2027-02-08", title:"2 / 8", sub:"星期一 · VB 動詞 4", words:[
       {w:"stand", pos:"v.", zh:"站", emoji:"🧍", chunks:""},
       {w:"jump", pos:"v.", zh:"跳", emoji:"🦘", chunks:""},
       {w:"throw", pos:"v.", zh:"丟；投", emoji:"🤾", chunks:""},
       {w:"pick up", pos:"v.", zh:"撿起來", emoji:"🫳", chunks:""},
-      {w:"point", pos:"v.", zh:"指（出）", emoji:"👉", chunks:""}
+      {w:"point", pos:"v.", zh:"指（出）", emoji:"👉", chunks:""},
+      {w:"add", pos:"v.", zh:"加；增加", emoji:"➕", chunks:""}
     ]},
-    { id:"2027-01-27", title:"1 / 27", sub:"星期三 · VB 動詞 5", words:[
-      {w:"add", pos:"v.", zh:"加；增加", emoji:"➕", chunks:""},
+    { id:"2027-02-10", title:"2 / 10", sub:"星期三 · VB 動詞 5 · VB 動物 1", words:[
       {w:"spell", pos:"v.", zh:"拼（字）", emoji:"🔤", chunks:""},
       {w:"wear", pos:"v.", zh:"穿；戴", emoji:"👕", chunks:""},
       {w:"live", pos:"v.", zh:"住；生活", emoji:"🏡", chunks:""},
-      {w:"eat", pos:"v.", zh:"吃", emoji:"🍽️", chunks:""},
-      {w:"drink", pos:"v.", zh:"喝", emoji:"🥤", chunks:""}
-    ]},
-    { id:"2027-01-29", title:"1 / 29", sub:"星期五 · VB 動詞 6 · VB 動物 1", words:[
+      {w:"drink", pos:"v.", zh:"喝", emoji:"🥤", chunks:""},
       {w:"sleep", pos:"v.", zh:"睡覺", emoji:"😴", chunks:""},
-      {w:"animal", pos:"n.", zh:"動物", emoji:"🐾", chunks:"an-i-mal"},
+      {w:"animal", pos:"n.", zh:"動物", emoji:"🐾", chunks:"an-i-mal"}
+    ]},
+    { id:"2027-02-12", title:"2 / 12", sub:"星期五 · VB 動物 2", words:[
       {w:"bird", pos:"n.", zh:"鳥", emoji:"🐦", chunks:""},
       {w:"cat", pos:"n.", zh:"貓", emoji:"🐱", chunks:""},
       {w:"dog", pos:"n.", zh:"狗", emoji:"🐶", chunks:""},
-      {w:"chicken", pos:"n.", zh:"雞；雞肉", emoji:"🐔", chunks:"chi-cken"}
-    ]},
-    { id:"2027-01-31", title:"1 / 31", sub:"星期日 · VB 動物 2", words:[
-      {w:"duck", pos:"n.", zh:"鴨子", emoji:"🦆", chunks:""},
       {w:"goat", pos:"n.", zh:"山羊", emoji:"🐐", chunks:""},
       {w:"sheep", pos:"n.", zh:"綿羊", emoji:"🐑", chunks:""},
-      {w:"horse", pos:"n.", zh:"馬", emoji:"🐴", chunks:""},
-      {w:"mouse", pos:"n.", zh:"老鼠（複數 mice）", emoji:"🐭", chunks:""}
+      {w:"horse", pos:"n.", zh:"馬", emoji:"🐴", chunks:""}
     ]},
-    { id:"2027-02-01", title:"2 / 1", sub:"星期一 · VB 動物 3", words:[
+    { id:"2027-02-14", title:"2 / 14", sub:"星期日 · VB 動物 3 · VB 身體 1", words:[
       {w:"frog", pos:"n.", zh:"青蛙", emoji:"🐸", chunks:""},
       {w:"snake", pos:"n.", zh:"蛇", emoji:"🐍", chunks:""},
       {w:"lizard", pos:"n.", zh:"蜥蜴", emoji:"🦎", chunks:"li-zard"},
-      {w:"spider", pos:"n.", zh:"蜘蛛", emoji:"🕷️", chunks:"spi-der"},
-      {w:"monkey", pos:"n.", zh:"猴子", emoji:"🐒", chunks:"mon-key"},
-      {w:"tiger", pos:"n.", zh:"老虎", emoji:"🐯", chunks:"ti-ger"}
+      {w:"tiger", pos:"n.", zh:"老虎", emoji:"🐯", chunks:"ti-ger"},
+      {w:"head", pos:"n.", zh:"頭", emoji:"🙂", chunks:""},
+      {w:"face", pos:"n.", zh:"臉", emoji:"😊", chunks:""}
     ]},
-    { id:"2027-02-03", title:"2 / 3", sub:"星期三 · VB 動物 4 · VB 身體 1", words:[
-      {w:"head", pos:"n.", zh:"頭", emoji:"🙂", chunks:""}
-    ]},
-    { id:"2027-02-05", title:"2 / 5", sub:"星期五 · VB 身體 2", words:[
-      {w:"face", pos:"n.", zh:"臉", emoji:"😊", chunks:""},
-      {w:"hair", pos:"n.", zh:"頭髮", emoji:"💇", chunks:""},
-      {w:"hand", pos:"n.", zh:"手", emoji:"✋", chunks:""}
-    ]},
-    { id:"2027-02-07", title:"2 / 7", sub:"星期日 · VB 身體 3 · VB 衣服 1", words:[
+    { id:"2027-02-15", title:"2 / 15", sub:"星期一 · VB 身體 2 · VB 衣服 1", words:[
       {w:"leg", pos:"n.", zh:"腿", emoji:"🦵", chunks:""},
       {w:"shirt", pos:"n.", zh:"襯衫", emoji:"👔", chunks:""},
-      {w:"T-shirt", pos:"n.", zh:"T恤", emoji:"👕", chunks:""}
-    ]},
-    { id:"2027-02-08", title:"2 / 8", sub:"星期一 · VB 衣服 2", words:[
+      {w:"T-shirt", pos:"n.", zh:"T恤", emoji:"👕", chunks:""},
       {w:"jacket", pos:"n.", zh:"夾克；外套", emoji:"🧥", chunks:"ja-cket"},
       {w:"trousers", pos:"n.", zh:"長褲（美式說 pants）", emoji:"👖", chunks:"trou-sers"},
-      {w:"socks", pos:"n.", zh:"襪子", emoji:"🧦", chunks:""},
-      {w:"shoes", pos:"n.", zh:"鞋子", emoji:"👟", chunks:""},
-      {w:"hat", pos:"n.", zh:"帽子", emoji:"👒", chunks:""}
+      {w:"socks", pos:"n.", zh:"襪子", emoji:"🧦", chunks:""}
     ]},
-    { id:"2027-02-10", title:"2 / 10", sub:"星期三 · VB 衣服 3 · VB 家人 1", words:[
+    { id:"2027-02-17", title:"2 / 17", sub:"星期三 · VB 衣服 2 · VB 家人 1", words:[
+      {w:"shoes", pos:"n.", zh:"鞋子", emoji:"👟", chunks:""},
+      {w:"hat", pos:"n.", zh:"帽子", emoji:"👒", chunks:""},
       {w:"glasses", pos:"n.", zh:"眼鏡", emoji:"👓", chunks:"gla-sses"},
       {w:"family", pos:"n.", zh:"家人；家庭", emoji:"👨‍👩‍👧", chunks:"fa-mi-ly"},
       {w:"mother", pos:"n.", zh:"母親", emoji:"👩", chunks:"mo-ther"},
       {w:"dad", pos:"n.", zh:"爸爸", emoji:"👨", chunks:""}
     ]},
-    { id:"2027-02-12", title:"2 / 12", sub:"星期五 · VB 家人 2", words:[
+    { id:"2027-02-19", title:"2 / 19", sub:"星期五 · VB 家人 2 · VB 食物 1", words:[
       {w:"mom", pos:"n.", zh:"媽媽（英式 mum）", emoji:"👩", chunks:""},
       {w:"brother", pos:"n.", zh:"兄弟", emoji:"👦", chunks:"bro-ther"},
       {w:"grandfather", pos:"n.", zh:"祖父；爺爺", emoji:"👴", chunks:"grand-fa-ther"},
-      {w:"baby", pos:"n.", zh:"嬰兒；寶寶", emoji:"👶", chunks:"ba-by"}
-    ]},
-    { id:"2027-02-14", title:"2 / 14", sub:"星期日 · VB 家人 3 · VB 食物 1", words:[
       {w:"birthday", pos:"n.", zh:"生日", emoji:"🎂", chunks:"birth-day"},
-      {w:"lunch", pos:"n.", zh:"午餐", emoji:"🍱", chunks:""}
+      {w:"lunch", pos:"n.", zh:"午餐", emoji:"🍱", chunks:""},
+      {w:"egg", pos:"n.", zh:"蛋", emoji:"🥚", chunks:""}
     ]},
-    { id:"2027-02-15", title:"2 / 15", sub:"星期一 · VB 食物 2", words:[
-      {w:"egg", pos:"n.", zh:"蛋", emoji:"🥚", chunks:""},
-      {w:"milk", pos:"n.", zh:"牛奶", emoji:"🥛", chunks:""},
-      {w:"meat", pos:"n.", zh:"肉", emoji:"🥩", chunks:""},
-      {w:"french fries", pos:"n.", zh:"薯條", emoji:"🍟", chunks:""}
-    ]},
-    { id:"2027-02-17", title:"2 / 17", sub:"星期三 · VB 食物 3", words:[
+    { id:"2027-02-21", title:"2 / 21", sub:"星期日 · VB 食物 2 · VB 家 1", words:[
+      {w:"french fries", pos:"n.", zh:"薯條", emoji:"🍟", chunks:""},
       {w:"cake", pos:"n.", zh:"蛋糕", emoji:"🍰", chunks:""},
-      {w:"ice cream", pos:"n.", zh:"冰淇淋", emoji:"🍦", chunks:""},
-      {w:"juice", pos:"n.", zh:"果汁", emoji:"🧃", chunks:""},
-      {w:"apple", pos:"n.", zh:"蘋果", emoji:"🍎", chunks:"a-pple"},
-      {w:"banana", pos:"n.", zh:"香蕉", emoji:"🍌", chunks:"ba-na-na"},
-      {w:"pear", pos:"n.", zh:"梨子", emoji:"🍐", chunks:""}
-    ]},
-    { id:"2027-02-19", title:"2 / 19", sub:"星期五 · VB 食物 4", words:[
-      {w:"lemon", pos:"n.", zh:"檸檬", emoji:"🍋", chunks:"le-mon"},
       {w:"lemonade", pos:"n.", zh:"檸檬汁", emoji:"🍋", chunks:"le-mo-nade"},
-      {w:"lime", pos:"n.", zh:"萊姆", emoji:"🍈", chunks:""},
-      {w:"mango", pos:"n.", zh:"芒果", emoji:"🥭", chunks:"man-go"},
-      {w:"pineapple", pos:"n.", zh:"鳳梨", emoji:"🍍", chunks:"pine-a-pple"},
-      {w:"coconut", pos:"n.", zh:"椰子", emoji:"🥥", chunks:"co-co-nut"}
-    ]},
-    { id:"2027-02-21", title:"2 / 21", sub:"星期日 · VB 食物 5 · VB 家 1", words:[
       {w:"pea", pos:"n.", zh:"豌豆", emoji:"🫛", chunks:""},
-      {w:"water", pos:"n.", zh:"水", emoji:"💧", chunks:"wa-ter"},
-      {w:"watermelon", pos:"n.", zh:"西瓜", emoji:"🍉", chunks:"wa-ter-me-lon"},
       {w:"house", pos:"n.", zh:"房子", emoji:"🏠", chunks:""},
       {w:"room", pos:"n.", zh:"房間", emoji:"🚪", chunks:""}
     ]},
     { id:"2027-02-22", title:"2 / 22", sub:"星期一 · VB 家 2", words:[
-      {w:"bedroom", pos:"n.", zh:"臥室", emoji:"🛏️", chunks:"bed-room"},
-      {w:"living room", pos:"n.", zh:"客廳", emoji:"🛋️", chunks:""}
-    ]},
-    { id:"2027-02-24", title:"2 / 24", sub:"星期三 · VB 家 3", words:[
+      {w:"living room", pos:"n.", zh:"客廳", emoji:"🛋️", chunks:""},
       {w:"flower", pos:"n.", zh:"花", emoji:"🌼", chunks:"flow-er"},
-      {w:"tree", pos:"n.", zh:"樹", emoji:"🌳", chunks:""},
       {w:"window", pos:"n.", zh:"窗戶", emoji:"🪟", chunks:"win-dow"},
       {w:"table", pos:"n.", zh:"桌子", emoji:"🪑", chunks:"ta-ble"},
-      {w:"chair", pos:"n.", zh:"椅子", emoji:"🪑", chunks:""}
+      {w:"chair", pos:"n.", zh:"椅子", emoji:"🪑", chunks:""},
+      {w:"clock", pos:"n.", zh:"時鐘", emoji:"🕰️", chunks:""}
     ]},
-    { id:"2027-02-26", title:"2 / 26", sub:"星期五 · VB 家 4", words:[
-      {w:"sofa", pos:"n.", zh:"沙發", emoji:"🛋️", chunks:"so-fa"},
-      {w:"clock", pos:"n.", zh:"時鐘", emoji:"🕰️", chunks:""},
-      {w:"mat", pos:"n.", zh:"墊子", emoji:"🟫", chunks:""},
-      {w:"phone", pos:"n./v.", zh:"電話；打電話", emoji:"☎️", chunks:""}
-    ]},
-    { id:"2027-02-28", title:"2 / 28", sub:"星期日 · VB 家 5", words:[
+    { id:"2027-02-24", title:"2 / 24", sub:"星期三 · VB 家 3", words:[
+      {w:"phone", pos:"n./v.", zh:"電話；打電話", emoji:"☎️", chunks:""},
       {w:"television", pos:"n.", zh:"電視（TV）", emoji:"📺", chunks:"te-le-vi-sion"}
     ]}
   ]

@@ -1,4 +1,4 @@
-const CACHE = "ewq-v44";   // 音塊改 KK 音節切法（92 字）。改 index.html、words.js、mons.js 或音檔就要動這行
+const CACHE = "ewq-v45";   // 劍橋拼字優先 68 字排到最前面。改 index.html、words.js、mons.js 或音檔就要動這行
 const ASSETS = ["./", "index.html", "data/words.js", "data/mons.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
   // cache:"reload" 強制繞過瀏覽器 HTTP 快取。不加的話 addAll 可能撈到快取裡的
