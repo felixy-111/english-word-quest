@@ -29,7 +29,7 @@ MIN_PIECE = 0.10
 TARGET_MEAN = -19.5   # dB，舊 TTS 音塊 mean_volume 大約 -18 ~ -21
 MAX_PEAK = -1.5
 
-from make_audio import CUT_WORDS   # 由本腳本產生音塊的字（清單放 make_audio.py，那邊才知道要跳過）
+from make_audio import CUT_WORDS, SAY_AS   # 由本腳本產生音塊的字（清單放 make_audio.py，那邊才知道要跳過）
 
 # 切不出來（太短／對齊失敗）又沒有好拼法可以丟 TTS 的音塊：直接借別的字切好的同一個音（同一個 Tom 聲音）。
 # /æ/、/ɛ/ 放在開音節結尾，say 怎麼拼都唸不對（ha→hah、hae→hey、heh→hair），借最穩。
@@ -39,6 +39,10 @@ BORROW = {
     "piano_c1":     "apple_c0",    # a /æ/ 只切到 65 ms
     "January_c2":   "elephant_c0", # a /ɛ/ 只切到 40 ms
     "February_c2":  "elephant_c0", # a /ɛ/ 只切到 75 ms
+}
+# 對齊切錯、要手動指定切點的字（秒）。母音接鼻音／流音沒有靜音可切，對齊抓錯就要看頻譜：
+# 鼻音 m/n 的 800–3500 Hz 能量幾乎是 0，母音明顯有，切點放在掉下去的那一格。
+CUT_OVERRIDE = {
 }
 # 其餘切不好的音塊走 make_audio.py 的 SAY_AS（bitter_c0、camera_c1、family_c1、pineapple_c0）。
 
@@ -115,13 +119,17 @@ def main():
             bounds, dur = cut_times(w, parts, whisperx.load_audio(src), model, meta)
         except ValueError as e:
             failed.append((w, str(e))); continue
+        if w in CUT_OVERRIDE:
+            bounds = [0.0] + CUT_OVERRIDE[w] + [dur]
         lens = [bounds[i + 1] - bounds[i] for i in range(len(parts))]
         if min(lens) < 0.03:      # 某塊幾乎是 0：對齊整個歪掉，整字都不切
             failed.append((w, "對齊失敗 " + ", ".join(f"{p}={l*1000:.0f}ms" for p, l in zip(parts, lens))))
             continue
         for i in range(len(parts)):
             dest = os.path.join(AUDIO, f"{w}_c{i}.mp3")
-            if lens[i] < MIN_PIECE:   # 太短的那塊不切，交給 BORROW 或 make_audio.py 的 SAY_AS
+            if f"{w}_c{i}" in SAY_AS:   # 指定用 TTS 拼法的塊（make_audio.py 產生），不要切來蓋掉
+                continue
+            if lens[i] < MIN_PIECE and w not in CUT_OVERRIDE:   # 太短的那塊不切（手動指定切點的字例外），交給 BORROW 或 make_audio.py 的 SAY_AS
                 failed.append((f"{w}_c{i}", f"{parts[i]} 只有 {lens[i]*1000:.0f}ms"))
                 continue
             write_piece(src, bounds[i], bounds[i + 1], dest, i == 0, i == len(parts) - 1)

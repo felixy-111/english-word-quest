@@ -64,7 +64,7 @@ eraser correct English lesson letter teacher cartoonist bakery aquarium soccer t
 favorite hobby listen piano helicopter lorry January February orange yellow Saturday tomorrow morning
 holiday summer softer harder heavier lighter taller shorter happy sorry kitchen body elephant hippo
 crocodile jellyfish balloon fantastic funny sister poster tablet scary rubber teddy painting
-skateboarding silly animal chicken lizard jacket glasses family mother brother apple lemon lemonade
+skateboarding silly chicken lizard jacket glasses family mother brother apple lemon lemonade
 pineapple watermelon television recycle xylophone""".split()
 
 def say_clip(text, dest, voice=None, tempo=None):
@@ -91,6 +91,18 @@ def say_clip(text, dest, voice=None, tempo=None):
                    check=True, capture_output=True)
     os.remove(raw)
     return dest
+
+def match_cut_loudness(dest, target=-19.5, peak_cap=-1.5):
+    """CUT_WORDS 的 TTS 補塊音量拉到跟切出來的塊一樣（cut_chunks.py 的 TARGET_MEAN）；
+    say 直出大約 -15.5 dB，夾在切塊中間會突然大聲 4 dB（2026-12-17 animal_c1）。"""
+    e = subprocess.run(["ffmpeg", "-i", dest, "-af", "volumedetect", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    mean = float(re.search(r"mean_volume: (-?[\d.]+)", e).group(1))
+    peak = float(re.search(r"max_volume: (-?[\d.]+)", e).group(1))
+    tmp = dest + ".tmp.mp3"
+    subprocess.run(["ffmpeg", "-y", "-i", dest, "-af", f"volume={min(target - mean, peak_cap - peak):.1f}dB",
+                    "-codec:a", "libmp3lame", "-b:a", "32k", "-ac", "1", tmp], check=True, capture_output=True)
+    os.replace(tmp, dest)
 
 def chunk_text(part, is_last_piece):
     """沒有母音的音塊補 uh —— 否則 TTS 會唸字母名稱（c 唸成 see），那正好教錯。
@@ -129,6 +141,8 @@ def main():
                 continue
             # 只放慢整個片語那一段；音塊本來就是一段一段唸
             say_clip(text, dest, voice, PHRASE_TEMPO if (k == 0 and " " in w) else None)
+            if k > 0 and w in CUT_WORDS:
+                match_cut_loudness(dest)
             made += 1
         tag = f"（{voice}）" if voice else ""
         print(f"  {w:<18} {len(jobs)} 段 {tag}")

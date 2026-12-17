@@ -864,7 +864,7 @@ window.EN_WORDS = {
     ]},
     { id:"2027-01-29", title:"1 / 29", sub:"星期五 · VB 動詞 6 · VB 動物 1", words:[
       {w:"sleep", pos:"v.", zh:"睡覺", emoji:"😴", chunks:""},
-      {w:"animal", pos:"n.", zh:"動物", emoji:"🐾", chunks:"a-ni-mal"},
+      {w:"animal", pos:"n.", zh:"動物", emoji:"🐾", chunks:"an-i-mal"},
       {w:"bird", pos:"n.", zh:"鳥", emoji:"🐦", chunks:""},
       {w:"cat", pos:"n.", zh:"貓", emoji:"🐱", chunks:""},
       {w:"dog", pos:"n.", zh:"狗", emoji:"🐶", chunks:""},
