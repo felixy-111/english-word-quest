@@ -698,7 +698,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v40｜2026.12.17 再學一次真的重學＋fish 改魚";
+const APP_VER = "v41｜2026.12.21 商店第三批 7 套服裝＋手裏劍、兌換券改每 5 級一張";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -1130,10 +1130,10 @@ function levelRewards(from,to){
   got.forEach(g=>{ store.gear.equipped[g.slot]=g.key; });      // 太一：新裝備自動穿上，想換再去衣櫃
   let tickets=0, coins=0;
   for(let l=Math.max(from+1,TICKET_FROM); l<=to; l++){
-    // 商店還有沒買的才給券；全部買齊就改給 50 金幣，券不會變成用不掉的廢紙
+    // 太一 2026-12-21：每級都給 50 金幣；逢 5 的倍數級再加一張券（商店還有能用券換的才給，券不會變廢紙）
+    store.coins=(store.coins||0)+50; coins+=50;
     const left=GEAR.filter(ticketable).length - (store.gear.tickets||0);
-    if(left>0){ store.gear.tickets=(store.gear.tickets||0)+1; tickets++; }
-    else { store.coins=(store.coins||0)+50; coins+=50; }
+    if(l%TICKET_EVERY===0 && left>0){ store.gear.tickets=(store.gear.tickets||0)+1; tickets++; }
   }
   return {got,tickets,coins};
 }
@@ -1641,6 +1641,27 @@ const GEAR=[
     draw:()=>'<g class="fx fxorbit"><g fill="#ff4a8a"><rect x="6.6" y="-4.6" width="1" height="1"/><rect x="8.2" y="-4.6" width="1" height="1"/><rect x="6.6" y="-3.8" width="2.6" height="1"/><rect x="7.3" y="-2.8" width="1.2" height="0.8"/><rect x="18.4" y="8" width="1" height="1"/><rect x="20" y="8" width="1" height="1"/><rect x="18.4" y="8.8" width="2.6" height="1"/><rect x="19.1" y="9.8" width="1.2" height="0.8"/><rect x="6.6" y="20.4" width="1" height="1"/><rect x="8.2" y="20.4" width="1" height="1"/><rect x="6.6" y="21.2" width="2.6" height="1"/><rect x="7.3" y="22.2" width="1.2" height="0.8"/><rect x="-5.2" y="8" width="1" height="1"/><rect x="-3.6" y="8" width="1" height="1"/><rect x="-5.2" y="8.8" width="2.6" height="1"/><rect x="-4.5" y="9.8" width="1.2" height="0.8"/></g></g>'},
   {key:"fxnote",  slot:"aura", name:"音符跳跳", price:300,
     draw:()=>'<g class="fx fxorbit"><g fill="#3a7bd0"><rect x="-3.6" y="3" width="0.6" height="3"/><rect x="-4.6" y="5.4" width="1.6" height="1.2"/><rect x="18.6" y="13" width="0.6" height="3"/><rect x="17.6" y="15.4" width="1.6" height="1.2"/></g><g fill="#8a63e8"><rect x="14" y="-3" width="0.6" height="3"/><rect x="13" y="-0.6" width="1.6" height="1.2"/><rect x="1.4" y="19" width="0.6" height="3"/><rect x="0.4" y="21.4" width="1.6" height="1.2"/></g></g>'},
+  // ── 2026-12-21 商店第三批（太一：學生全買光了，東西改貴；兌換券改每 5 級一張、可換 300 以內）
+  {key:"ninja",   slot:"outfit", name:"忍者裝",   price:270, body:"#2a2a35", draw:()=>"",
+    top:()=>'<g fill="#2a2a35"><rect x="3.6" y="-0.6" width="8.8" height="3.8"/><rect x="3.6" y="5.6" width="8.8" height="2.6"/><rect x="3.6" y="3" width="0.8" height="2.8"/><rect x="11.6" y="3" width="0.8" height="2.8"/></g><g fill="#d42a2a"><rect x="3.6" y="1.2" width="8.8" height="1"/><rect x="12.4" y="1.2" width="2.4" height="0.8"/><rect x="13.8" y="2" width="0.8" height="2"/><rect x="4" y="12" width="8" height="1"/></g><rect x="6" y="8.6" width="4" height="0.6" fill="#44445a"/>'},
+  {key:"shuriken",slot:"hand",   name:"手裏劍",   price:170, pv:"12 8.5 5 5",
+    draw:()=>'<g fill="#9aa4ae"><rect x="13.8" y="9" width="1.4" height="4"/><rect x="12.5" y="10.3" width="4" height="1.4"/></g><rect x="14.1" y="10.6" width="0.8" height="0.8" fill="#5a646e"/><g fill="#dfe6ee"><rect x="13" y="9.4" width="0.7" height="0.7"/><rect x="15.3" y="11.9" width="0.7" height="0.7"/></g>'},
+  {key:"pirate",  slot:"outfit", name:"海盜船長", price:330, body:"#2b2b3a", draw:()=>"",
+    top:()=>'<rect x="2" y="-1.2" width="12" height="2" fill="#1e1e26"/><rect x="4" y="-3.6" width="8" height="2.6" fill="#1e1e26"/><rect x="2" y="0.3" width="12" height="0.5" fill="#d9b24a"/><rect x="7.4" y="-3" width="1.2" height="1.2" fill="#fff"/><rect x="7.1" y="-1.8" width="1.8" height="0.5" fill="#fff"/><rect x="7" y="8" width="2" height="3" fill="#f4f0e8"/><rect x="4" y="12" width="8" height="1" fill="#c0392b"/><g fill="#ffd83d"><rect x="5.2" y="9.6" width="0.8" height="0.8"/><rect x="10" y="9.6" width="0.8" height="0.8"/><rect x="5.2" y="13.6" width="0.8" height="0.8"/><rect x="10" y="13.6" width="0.8" height="0.8"/></g>'},
+  {key:"shark",   slot:"outfit", name:"鯊魚布偶裝", price:350, body:"#6f8fa8",
+    draw:()=>'<rect x="2.6" y="-2.4" width="10.8" height="10.6" fill="#6f8fa8"/><rect x="7" y="-4.4" width="2.6" height="2" fill="#5a7890"/><rect x="7.6" y="-5.8" width="1.6" height="1.4" fill="#5a7890"/><rect x="-1" y="12" width="3.6" height="2" fill="#5a7890"/><rect x="-2.4" y="10.6" width="1.6" height="1.6" fill="#5a7890"/><rect x="-2.4" y="13.6" width="1.6" height="1.6" fill="#5a7890"/>',
+    top:()=>'<rect x="3.6" y="-1" width="8.8" height="2.8" fill="#6f8fa8"/><g fill="#fff"><rect x="4" y="1.8" width="0.9" height="0.9"/><rect x="5.6" y="1.8" width="0.9" height="0.9"/><rect x="7.2" y="1.8" width="0.9" height="0.9"/><rect x="8.8" y="1.8" width="0.9" height="0.9"/><rect x="10.4" y="1.8" width="0.9" height="0.9"/></g><rect x="3.8" y="-0.4" width="1.2" height="1.2" fill="#222"/><rect x="11" y="-0.4" width="1.2" height="1.2" fill="#222"/><rect x="5.4" y="9.4" width="5.2" height="5" fill="#eef3f6"/>'},
+  {key:"penguin", slot:"outfit", name:"企鵝布偶裝", price:350, body:"#22242c",
+    draw:()=>'<rect x="2.6" y="-2.4" width="10.8" height="10.6" fill="#22242c"/>',
+    top:()=>'<rect x="3.6" y="-1" width="8.8" height="2.8" fill="#22242c"/><g fill="#fff"><rect x="5" y="-0.6" width="1.2" height="1.2"/><rect x="9.8" y="-0.6" width="1.2" height="1.2"/></g><g fill="#111"><rect x="5.4" y="-0.2" width="0.6" height="0.6"/><rect x="10.2" y="-0.2" width="0.6" height="0.6"/></g><rect x="7" y="0.4" width="2" height="1.2" fill="#f5a623"/><rect x="7.4" y="1.6" width="1.2" height="0.6" fill="#f5a623"/><rect x="1.6" y="9" width="2.6" height="5" fill="#22242c"/><rect x="11.8" y="9" width="2.6" height="5" fill="#22242c"/><rect x="5" y="9" width="6" height="5.6" fill="#f4f4f4"/><rect x="4.4" y="19.2" width="3.4" height="1" fill="#f5a623"/><rect x="8.2" y="19.2" width="3.4" height="1" fill="#f5a623"/>'},
+  {key:"wizard",  slot:"outfit", name:"魔法師長袍", price:430, body:"#1f3a8a",
+    draw:()=>'<rect x="2.6" y="13" width="10.8" height="6.4" fill="#1f3a8a"/><rect x="2.6" y="19" width="10.8" height="0.6" fill="#ffd83d"/>',
+    top:()=>'<rect x="2" y="-0.6" width="12" height="1.2" fill="#1a2f70"/><rect x="4" y="-2.6" width="8" height="2" fill="#2b4cb0"/><rect x="5" y="-4.6" width="6" height="2" fill="#2b4cb0"/><rect x="6.2" y="-6.6" width="3.6" height="2" fill="#2b4cb0"/><rect x="7.2" y="-8" width="1.8" height="1.4" fill="#2b4cb0"/><g fill="#ffd83d"><rect x="6" y="-2" width="1" height="1"/><rect x="8.6" y="-4" width="0.9" height="0.9"/><rect x="4" y="12" width="8" height="1"/><rect x="5" y="9.4" width="0.8" height="0.8"/><rect x="9.8" y="10.4" width="0.8" height="0.8"/><rect x="6.6" y="13.6" width="0.8" height="0.8"/></g>'},
+  {key:"knight",  slot:"outfit", name:"騎士盔甲", price:500, body:"#b8c2cc", draw:()=>"",
+    top:()=>'<rect x="3.4" y="-1.4" width="9.2" height="4.4" fill="#c8d0d8"/><rect x="3.4" y="-1.4" width="9.2" height="0.8" fill="#eef2f6"/><rect x="3.4" y="3" width="1.2" height="5" fill="#c8d0d8"/><rect x="11.4" y="3" width="1.2" height="5" fill="#c8d0d8"/><rect x="4.6" y="2.4" width="6.8" height="0.6" fill="#8a96a2"/><rect x="7" y="-3.6" width="2" height="2.4" fill="#d42a2a"/><rect x="8.6" y="-4.4" width="2.2" height="1.4" fill="#d42a2a"/><rect x="2.4" y="8" width="2.6" height="2" fill="#8a96a2"/><rect x="11" y="8" width="2.6" height="2" fill="#8a96a2"/><rect x="6.6" y="9.4" width="2.8" height="3.4" fill="#3a6fd0"/><rect x="7.6" y="9.8" width="0.8" height="2.6" fill="#ffd83d"/><rect x="4" y="13" width="8" height="1" fill="#6a747e"/>'},
+  {key:"bolthero",slot:"outfit", name:"閃電英雄", price:600, body:"#d42a2a",
+    draw:()=>'<rect x="2" y="8" width="12" height="10" fill="#1f5ad0"/><rect x="1.4" y="17" width="13.2" height="1.6" fill="#1f5ad0"/>',
+    top:()=>'<g fill="#1f5ad0"><rect x="4" y="3.4" width="1" height="2.4"/><rect x="6.4" y="3.4" width="3.2" height="2.4"/><rect x="11" y="3.4" width="1" height="2.4"/><rect x="4" y="3.4" width="8" height="0.6"/></g><rect x="5.8" y="9" width="4.4" height="3.6" fill="#ffd83d"/><g fill="#d42a2a"><rect x="8" y="9.4" width="1.2" height="1.2"/><rect x="7.2" y="10.4" width="1.6" height="0.8"/><rect x="6.8" y="11" width="1.2" height="1.2"/></g><rect x="4" y="13" width="8" height="1" fill="#ffd83d"/>'},
 ];
 // ====== 衣櫃（v26）：等級造型拆成一件件裝備 ======
 // 太一 2026-12-03：原本等級造型是自動換整套、小孩不能選，Lv61 以後也沒有新造型。
@@ -1811,7 +1832,8 @@ function applyXmasSkin(){
   document.body.appendChild(gifts);
 }
 if(inSeason({season:"xmas"})) applyXmasSkin();
-const TICKET_MAX=200;   // 兌換券只能換 200 金幣以內的（太一 12/3：貴的留給學生存金幣）
+const TICKET_MAX=300;   // 兌換券只能換 300 金幣以內的（太一 12/3 定 200；12/21 改每 5 級一張、上限 300）
+const TICKET_EVERY=5;
 const ticketable=g=>!(store.gear.owned||{})[g.key] && g.price<=TICKET_MAX && !g.season;   // 限定款本來就只要 10 元，不給用券
 const TICKET_FROM=61;   // Lv61 起每級送兌換券（太一 12/3 定的；Lv61–80 補了美術後照送）
 function gearOf(key){ return ALL_GEAR.find(g=>g.key===key); }
@@ -1861,7 +1883,7 @@ function buddySVG(mood, look){
     ? '<rect x="2" y="8.5" width="2.3" height="3" fill="#f1c79b"/><rect x="11.7" y="8.5" width="2.3" height="3" fill="#f1c79b"/>'
     : '<rect x="2" y="11" width="2.3" height="4" fill="#f1c79b"/><rect x="11.7" y="11" width="2.3" height="4" fill="#f1c79b"/>';
   // Lv5 以前的等級裝備是照小畫布畫的；穿了其他東西（翅膀、特效、商店配件）就換大畫布，才不會被裁掉
-  const big = lv>=6 || Object.values(G).some(g=>g && !(g.lv && g.lv<=5));
+  const big = lv>=6 || [o,...Object.values(G)].some(g=>g && !(g.lv && g.lv<=5));   // 商店服裝（恐龍尾、鯊魚鰭、巫師帽）也要大畫布
   const vb = big ? '-6 -8 28 31' : '0 -4 16 26';
   const w = big ? 90 : 60, h = big ? 96 : 98;
   return `<svg viewBox="${vb}" width="${w}" height="${h}" shape-rendering="crispEdges">
@@ -2880,7 +2902,7 @@ function viewShop(){
       <div class="shoppanel">${panel}</div></div>
     ${slots}
     <div class="navrow"><button class="btn btn-stone" id="home">🏠 回首頁</button></div>
-    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚／打字拼字每題 +1<br>新精通 10 個字得一顆蛋（動物全收齊後孵蛋改給 +10💰）<br>Lv61 以後每升一級送一張兌換券（可換 ${TICKET_MAX}💰 以內的東西）</div></div>`;
+    <div class="hint">金幣怎麼賺：每日任務各 +10、單元寫完 +10、默寫全對 +5、拼字磚／打字拼字每題 +1<br>新精通 10 個字得一顆蛋（動物全收齊後孵蛋改給 +10💰）<br>Lv61 以後每升一級 +50💰，每 ${TICKET_EVERY} 級再送一張兌換券（可換 ${TICKET_MAX}💰 以內的東西）</div></div>`;
 
   fitThumbs(elView);
   elView.querySelectorAll(".gcell").forEach(b=>b.onclick=()=>{
