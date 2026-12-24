@@ -458,6 +458,13 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
   border:3px solid var(--panelline); border-radius:8px; background:#fff;}
 .typein.right{border-color:var(--green); background:#e7f6df;} .typein.wrong{border-color:var(--red); background:#fbe6e3;}
 .typenav .btn{padding-left:6px; padding-right:6px; white-space:nowrap;}
+.abckb{max-width:420px; margin:6px auto 4px; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; touch-action:manipulation; user-select:none; -webkit-user-select:none;}
+.abckb button{height:50px; border:0; border-radius:8px; background:#fff; color:#3a2a14; font:800 24px "SF Mono",Menlo,Consolas,monospace;
+  box-shadow:0 3px 0 #b9a77e; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent;}
+.abckb button:active{transform:translateY(2px); box-shadow:0 1px 0 #b9a77e;}
+.abckb .v{background:#fff3c4;}
+.abckb .w2{grid-column:span 2; font-size:18px;} .abckb .w3{grid-column:span 3; font-size:18px;}
+.abckb .kdel{background:#f1e2c8; font-size:26px;} .abckb .kgo{background:var(--green); color:#fff; box-shadow:0 3px 0 #3c7a2a;}
 .typemsg{min-height:24px; font-size:18px; font-weight:800; color:#6a5a2a;} .typemsg b{font-family:"SF Mono",Menlo,Consolas,monospace; font-size:24px; color:var(--red);}
 .dq{background:rgba(255,255,255,.62); border-radius:12px; padding:10px 14px; margin:16px auto 0; max-width:430px; text-align:left;}
 .dqtitle{font-weight:900; color:#2f5320; font-size:14px; margin-bottom:4px;}
@@ -698,7 +705,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v41｜2026.12.21 商店第三批 7 套服裝＋手裏劍、兌換券改每 5 級一張";
+const APP_VER = "v42｜2026.12.24 打字拼字改用 a～z 順序的畫面鍵盤";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -2341,6 +2348,10 @@ function renderSpell(item, head){
 }
 // ── 打字拼字（2026-12-17）：跟拼字磚同一套題目／判分，只是改用鍵盤打 ──
 // 答錯走跟拼字磚一樣的 answer(false) → 訂正卡，回來後 Q.retype＝照著打對一次才換題（不動盒號）
+// a～z 照順序排、一排 7 個；母音 a e i o u 標黃底（幫小孩找）。最後一排：' - 空格 ⌫ 送出
+const ABC_KB=(()=>{ const key=(k,lab,c="")=>`<button type="button" data-k="${k}" class="${c}" aria-label="${lab}">${lab}</button>`;
+  return [..."abcdefghijklmnopqrstuvwxyz"].map(c=>key(c,c,"aeiou".includes(c)?"v":"")).join("")
+    +key("'","'")+key("-","-")+key(" ","空格","w2")+key("del","⌫","w2 kdel")+key("go","送出 ✓","w3 kgo"); })();
 function normType(s){ return String(s||"").replace(/[‘’ʼ`´]/g,"'").trim().replace(/\s+/g," ").toLowerCase(); }
 function renderType(item, head){
   const Q=S.q, w=item.w, re=!!Q.retype;
@@ -2352,10 +2363,10 @@ function renderType(item, head){
       <div class="q-prompt" id="tprompt"></div>
       <div class="spellhint"><button class="minispk" id="spk">🔊</button><span class="zh-big" id="tzh"></span></div>
       <div class="word-big" id="tword"></div>
-      <input class="typein" id="tin" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
+      <input class="typein" id="tin" type="text" inputmode="none" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="done">
       <div class="typemsg" id="tmsg"></div>
+      <div class="abckb" id="tkb">${ABC_KB}</div>
       <div class="navrow typenav">
-        <button class="btn btn-grass" id="tgo">送出</button>
         <button class="btn btn-diamond" id="thint">💡提示</button>
         <button class="btn btn-stone" id="stop">結束闖關</button>
       </div></div>`;
@@ -2374,10 +2385,16 @@ function renderType(item, head){
       answer(t.item, right);
     };
     inp.oninput=()=>inp.classList.remove("wrong");
+    // 太一 2026-12-24：小孩不熟 QWERTY 位置，改用照 a～z 排的畫面鍵盤（inputmode=none 不叫出系統鍵盤；電腦實體鍵盤照樣能打）
+    const kb=document.getElementById("tkb");
+    kb.onmousedown=e=>e.preventDefault();
+    kb.onclick=e=>{ const b=e.target.closest("button"); if(!b || inp._t.busy) return; const k=b.dataset.k;
+      if(k==="go") return submit();
+      if(k==="del") inp.value=inp.value.slice(0,-1); else inp.value+=k;
+      sClick(); inp.oninput(); };
     inp.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); submit(); } };
     // 按按鈕時不要把焦點從輸入框搶走（否則 iPad 鍵盤會收起來）
-    ["tgo","thint"].forEach(id=>document.getElementById(id).onmousedown=e=>e.preventDefault());
-    document.getElementById("tgo").onclick=submit;
+    document.getElementById("thint").onmousedown=e=>e.preventDefault();
     document.getElementById("thint").onclick=()=>{ sClick(); msg.innerHTML=`提示：第一個字母是 <b>${esc(inp._t.item.w.w[0])}</b>`; inp.focus(); };
     document.getElementById("spk").onclick=()=>{ sClick(); speak(inp._t.item.w.w); };
     document.getElementById("stop").onclick=()=>{ Q.retype=false; renderQuizDone(); };
