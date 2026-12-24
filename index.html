@@ -262,6 +262,8 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 .combopop{position:fixed; left:50%; top:38%; z-index:150; pointer-events:none; font-size:38px; font-weight:900;
   color:var(--gold); text-shadow:3px 3px 0 var(--dirt-d), 0 0 8px #ffb53d; opacity:0; animation:combopop .75s ease forwards;}
 @keyframes combopop{0%{transform:translate(-50%,-50%) scale(.4); opacity:0;} 35%{transform:translate(-50%,-50%) scale(1.25); opacity:1;} 100%{transform:translate(-50%,-95%) scale(1); opacity:0;}}
+.cwgrid{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px;}
+.cwchip{font:inherit; font-size:15px; padding:5px 9px; border-radius:8px; border:2px solid rgba(0,0,0,.25); background:rgba(255,255,255,.85); color:#222; cursor:pointer;}
 .gemwall{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin:8px 0;}
 .gem{aspect-ratio:1; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:22px;
   background:#cfc4a8; color:#fff; box-shadow: inset 2px 2px 0 rgba(255,255,255,.3), inset -2px -2px 0 rgba(0,0,0,.2);}
@@ -705,7 +707,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v42｜2026.12.24 打字拼字改用 a～z 順序的畫面鍵盤";
+const APP_VER = "v43｜2026.12.24 常見 50 字精通專區";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -1322,6 +1324,7 @@ function viewHome(){
       ${more>0?`<button class="btn btn-stone" id="moreUnits" style="width:100%;margin-top:8px">再看後面 ${Math.min(5,more)} 天（還有 ${more} 天）</button>`:""}
       ${doneHTML}</div>
     <div class="home-sec" style="margin-top:16px">
+      <button class="btn btn-diamond" id="goCommon" style="width:100%;margin-bottom:8px">🏆 常見 50 字精通（上課打字）</button>
       <button class="btn btn-wood" id="goClass" style="width:100%;margin-bottom:8px">👨‍🏫 上課模式（老師帶）</button>
       <button class="btn btn-stone" id="goStats">📊 我的進度</button>
       <button class="btn btn-stone" id="goHelp">❓ 怎麼玩</button>
@@ -1343,6 +1346,7 @@ function viewHome(){
   const gw=document.getElementById("goWeak"); if(gw) gw.onclick=()=>{ sClick(); startQuiz("spell", null); };
   const gt=document.getElementById("goWeakT"); if(gt) gt.onclick=()=>{ sClick(); startQuiz("type", null); };
   bindEggCard(viewHome);
+  document.getElementById("goCommon").onclick=()=>{ sPlace(); viewCommon(); };
   document.getElementById("goClass").onclick=()=>{ sPlace(); viewClass(); };
   document.getElementById("goStats").onclick=()=>{ sClick(); viewStats(); };
   document.getElementById("goHelp").onclick=()=>{ sClick(); viewHelp(); };
@@ -2374,9 +2378,11 @@ function renderType(item, head){
     const msg=document.getElementById("tmsg");
     const submit=()=>{ const t=inp._t;
       if(t.busy) return; const got=normType(inp.value); if(!got){ inp.focus(); return; }
-      const right=got===normType(t.item.w.w);
+      const right=[t.item.w.w].concat(t.item.w.alt||[]).some(a=>got===normType(a));
       if(t.re){
-        if(right){ t.busy=true; inp.classList.add("right"); sOk(); Q.retype=false; setTimeout(()=>{ if(qLive(Q)){ Q.idx++; renderQ(); } }, 500); }
+        // 加強卡（常見字專區同一輪錯第二次）要照著打三次，其他照舊打一次
+        if(right){ t.busy=true; inp.classList.add("right"); sOk(); Q.retype=(+Q.retype||1)-1;
+          setTimeout(()=>{ if(qLive(Q)){ if(!Q.retype) Q.idx++; renderQ(); } }, 500); }
         else { sNo(); inp.classList.add("wrong"); msg.textContent="再看一次上面的字，照著打 🙂"; inp.select(); }
         return;
       }
@@ -2401,7 +2407,8 @@ function renderType(item, head){
   }
   inp._t={item, re, busy:false};
   document.getElementById("thead").innerHTML=head;
-  document.getElementById("tprompt").textContent=re?"✍️ 照著再打一次":"⌨️ 把這個字打出來";
+  document.getElementById("tprompt").textContent=!re?"⌨️ 把這個字打出來"
+    : Q.retypeN>1 ? `🔥 加強卡：這個字錯第二次了，照著打三次（還剩 ${Q.retype} 次）` : "✍️ 照著再打一次";
   document.getElementById("tzh").textContent=w.zh;
   const tw=document.getElementById("tword"); tw.textContent=w.w; tw.style.display=re?"":"none";
   document.getElementById("thint").style.display=re?"none":"";
@@ -2416,6 +2423,14 @@ function qLive(Q){ return !!Q && S.q===Q && !Q.done; }
 // ── 判分＋Leitner 移盒；答錯一律走「訂正卡」（再聽一次＋看音塊）──
 function answer(item, right){
   const Q=S.q, k=keyOf(item.uid, item.w.w);
+  // 常見字專區：錯的字排到這一輪最後再考，要全部打對才結束。重考那一次只算過關、不動 💎（不然錯了也能累積精通）
+  if(Q.common && item.again){
+    if(right){ sOk(); addXP(2); rewardPop("+2 XP"); buddyReact('happy');
+      setTimeout(()=>{ if(qLive(Q)){ Q.idx++; renderQ(); } }, 620); }
+    else { Q.miss[k]=(Q.miss[k]||0)+1; Q.queue.push(item); sNo(); buddyReact('sad');
+      setTimeout(()=>{ if(qLive(Q)) renderFix(item); }, 700); }
+    return;
+  }
   store.stats.total++;
   const us=store.unitStats[item.uid]=store.unitStats[item.uid]||{ok:0,total:0}; us.total++;
   if(right){
@@ -2431,6 +2446,7 @@ function answer(item, right){
     Q.no++; Q.combo=0; store.box[k]=1;
     store.wrong[k]=(store.wrong[k]||0)+1; saveStore();
     if(Q.exam) Q.wrong.push({w:item.w.w, zh:item.w.zh});
+    if(Q.common){ Q.miss[k]=(Q.miss[k]||0)+1; Q.queue.push(Object.assign({}, item, {again:true})); }
     sNo(); buddyReact('sad');
     setTimeout(()=>{ if(qLive(Q)) renderFix(item); }, 700);
   }
@@ -2450,12 +2466,14 @@ function renderFix(item){
   const fc=document.getElementById("fc");
   if(fc) fc.onclick=()=>{ sClick(); speakChunks(w); };
   document.getElementById("go").onclick=()=>{ sClick();
-    if(S.q.mode==="type"){ S.q.retype=true; return renderQ(); }   // 打字拼字：訂正完要照著打對一次才換下一題
+    // 打字拼字：訂正完要照著打對一次才換下一題；常見字專區同一輪錯第二次以上＝加強卡，照著打三次
+    if(S.q.mode==="type"){ const Q=S.q; Q.retypeN=Q.retype=(Q.common && (Q.miss[keyOf(item.uid,w.w)]||0)>=2)?3:1; return renderQ(); }
     S.q.idx++; renderQ(); };
 }
 function renderQuizDone(){
   const Q=S.q; Q.done=true; const total=Q.ok+Q.no, pct=total?Math.round(Q.ok/total*100):0;
   sWin();
+  if(Q.common) return renderCommonDone(Q);
   if(Q.exam){
     saveExam({ts:Date.now(), date:todayKey(), scope:Q.exam.scope, mode:Q.exam.mode,
               n:total, ok:Q.ok, wrong:Q.wrong.slice()});
@@ -2476,6 +2494,80 @@ function renderQuizDone(){
       <button class="btn btn-stone" id="home">🏠 首頁</button>
     </div></div>`;
   document.getElementById("again").onclick=()=>{ sPlace(); startQuiz(Q.mode, Q.uid); };
+  const ub=document.getElementById("unit"); if(ub) ub.onclick=()=>{ sClick(); S.uid=Q.uid; viewUnit(); };
+  document.getElementById("home").onclick=()=>{ sClick(); viewHome(); };
+}
+
+// ====== 🏆 常見 50 字精通（太一 2026-12-24：上課帶學生用平板打字，學法仿統測單字 App）======
+// 一律用 a～z 畫面鍵盤打字；錯的字排到這一輪最後再考，全部打對才算過關；
+// 同一輪同一個字錯第二次＝加強卡，照著打三次。💎 跟單元共用（keyOf 只看拼字），所以以前練過的字會直接帶著進度。
+function commonLessons(){
+  const extra={}; (DATA.commonExtra||[]).forEach(w=>extra[w.w]=w);
+  const lib={}; allPairs().forEach(p=>{ if(!lib[p.w.w]) lib[p.w.w]=p.w; });
+  return (DATA.common||[]).map(L=>{ const u={id:L.id, title:L.title, words:[]};
+    u.words=L.words.map(s=>extra[s]||lib[s]||{w:s, pos:"", zh:"", emoji:"🔤", chunks:""}); return u; });
+}
+function commonDone(u){ return studentWords(u).filter(w=>boxOf(u.id,w.w)>=3).length; }
+function startCommon(li, which){
+  const u=commonLessons()[li]; if(!u) return;
+  let ws=u.words;
+  if(which==="weak") ws=ws.filter(w=>boxOf(u.id,w.w)<3);
+  else if(Array.isArray(which)) ws=ws.filter(w=>which.includes(w.w));
+  if(!ws.length){ toast("這一課全部精通了 👑",""); return; }
+  const queue=shuffle(ws).sort((a,b)=>boxOf(u.id,a.w)-boxOf(u.id,b.w)).map(w=>({uid:u.id, u, w}));
+  S.q={mode:"type", uid:null, queue, idx:0, ok:0, no:0, combo:0, common:{li, which, n:queue.length}, miss:{}};
+  renderQ();
+}
+function viewCommon(){
+  crumb("常見 50 字");
+  const Ls=commonLessons();
+  const box=v=>v>=3?"💎":v===2?"🔷":v===1?"🔹":"⬜";
+  const card=(u,i)=>{ const d=commonDone(u), n=u.words.length, left=n-d;
+    return `<div class="card block" style="text-align:left;margin-bottom:12px">
+      <div class="q-prompt" style="text-align:center">${esc(u.title)}　${d===n?'👑 全部精通':`💎 ${d}／${n}`}</div>
+      <div class="bar2"><i style="width:${Math.round(d/n*100)}%"></i></div>
+      <div class="cwgrid">${u.words.map(w=>`<button class="cwchip" data-w="${esc(w.w)}">${box(boxOf(u.id,w.w))} ${esc(w.w)}</button>`).join("")}</div>
+      <div class="navrow" style="margin-top:10px">
+        <button class="btn btn-diamond cgo" data-i="${i}" data-k="all" style="flex:1">⌨️ 全部 ${n} 字</button>
+        <button class="btn ${left?'btn-grass':'btn-stone'} cgo" data-i="${i}" data-k="weak" style="flex:1" ${left?'':'disabled'}>🎯 還沒精通（${left}）</button>
+      </div></div>`; };
+  elView.innerHTML=`<div class="card block" style="text-align:center;margin-bottom:12px">
+      <div class="q-prompt">🏆 常見 50 字精通</div>
+      <div class="statline">劍橋考卷最常出現的 50 個字。聽發音、看中文，用下面的字母鍵盤打出來</div>
+      <div class="hint" style="margin-top:6px;text-align:left">
+        ・打錯的字會排到最後再考一次，<b>全部打對才過關</b><br>
+        ・同一個字錯第二次 → 🔥 加強卡，照著打三次<br>
+        ・⬜ 還沒練 → 🔹 → 🔷 → 💎 精通（不同次闖關、第一次就打對，累積三次）。點字可以聽發音</div></div>
+    ${Ls.map(card).join("")}
+    <div class="navrow"><button class="btn btn-stone" id="cHome">🏠 回首頁</button></div>`;
+  elView.querySelectorAll(".cgo").forEach(b=>b.onclick=()=>{ sPlace(); startCommon(+b.dataset.i, b.dataset.k); });
+  elView.querySelectorAll(".cwchip").forEach(b=>b.onclick=()=>{ sClick(); speak(b.dataset.w); });
+  document.getElementById("cHome").onclick=()=>{ sClick(); viewHome(); };
+}
+function renderCommonDone(Q){
+  const C=Q.common, u=commonLessons()[C.li], missed=Object.keys(Q.miss);
+  const first=Q.ok, d=commonDone(u), n=u.words.length;
+  if(Q.ok+Q.no) saveExam({ts:Date.now(), date:todayKey(), scope:"常見字 "+u.title, mode:"⌨️ 打字（畫面鍵盤）",
+            n:C.n, ok:first, wrong:missed.map(k=>{ const w=u.words.find(x=>keyOf(u.id,x.w)===k)||{w:k,zh:""}; return {w:w.w, zh:w.zh}; })});
+  if(!missed.length){ unlock("perfect"); confetti(); }
+  crumb("闖關結果");
+  const ended=Q.idx<Q.queue.length;    // 按「結束闖關」提早離開
+  elView.innerHTML=`<div class="card block">
+    <div class="q-prompt">${ended?"⏸️ 先停在這裡":missed.length?"✅ 全部打對了，過關！":"🏆 一次全對！太強了"}</div>
+    <div class="bigpct">${first}／${C.n}</div>
+    <div class="statline">第一次就打對 ${first} 個字　‧　${esc(u.title)} 💎精通 ${d}／${n}${d===n?"　👑":""}</div>
+    ${missed.length?`<div class="hint" style="text-align:left;margin-top:8px">要再加油的字：${missed.map(k=>{ const w=u.words.find(x=>keyOf(u.id,x.w)===k);
+      return `<b>${esc(w?w.w:k)}</b>${Q.miss[k]>1?`（錯 ${Q.miss[k]} 次）`:""}`; }).join("、")}</div>`:""}
+    <div class="navrow">
+      ${missed.length?'<button class="btn btn-red" id="cMiss">🔁 只練這幾個</button>':""}
+      <button class="btn btn-diamond" id="cAgain">再來一輪</button>
+      <button class="btn btn-wood" id="cBack">← 常見字</button>
+      <button class="btn btn-stone" id="home">🏠 回首頁</button>
+    </div></div>`;
+  const words=missed.map(k=>{ const w=u.words.find(x=>keyOf(u.id,x.w)===k); return w&&w.w; }).filter(Boolean);
+  const cm=document.getElementById("cMiss"); if(cm) cm.onclick=()=>{ sPlace(); startCommon(C.li, words); };
+  document.getElementById("cAgain").onclick=()=>{ sPlace(); startCommon(C.li, C.which); };
+  document.getElementById("cBack").onclick=()=>{ sClick(); viewCommon(); };
   const ub=document.getElementById("unit"); if(ub) ub.onclick=()=>{ sClick(); S.uid=Q.uid; viewUnit(); };
   document.getElementById("home").onclick=()=>{ sClick(); viewHome(); };
 }
@@ -3078,7 +3170,7 @@ function wrapNav(name){
   };
 }
 ["viewHome","viewUnit","viewWrite","viewWordList","viewStats","viewClass",
- "viewExamLog","viewBackup","viewTeacher","viewHelp","viewShop","viewWardrobe","viewZoo"].forEach(wrapNav);
+ "viewExamLog","viewBackup","viewTeacher","viewHelp","viewShop","viewWardrobe","viewZoo","viewCommon"].forEach(wrapNav);
 // 闖關畫面不進歷史 —— 在題目中間按上一頁，應該回到單元頁，而不是退回上一題
 function wrapSub(name){
   const fn=window[name];
@@ -3086,7 +3178,7 @@ function wrapSub(name){
   window[name]=function(...a){ inSub=true; const r=fn.apply(this,a); renderBack(); return r; };
 }
 ["renderLearn","renderLearnDone","renderRecall","renderRecallDone",
- "renderQ","renderSpell","renderType","renderFix","renderQuizDone","renderExamDone"].forEach(wrapSub);
+ "renderQ","renderSpell","renderType","renderFix","renderQuizDone","renderExamDone","renderCommonDone"].forEach(wrapSub);
 function renderBack(){
   const b=document.getElementById("btnBack"); if(!b) return;
   b.hidden = !(inSub || NAV.length>1);     // 首頁沒有上一頁
