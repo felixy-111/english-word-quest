@@ -298,7 +298,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 @keyframes lspin{0%,100%{transform:rotate(0) scale(1);}50%{transform:rotate(180deg) scale(1.15);}}
 #loading .ltxt{color:#fff; font-size:26px; font-weight:900; letter-spacing:2px; text-shadow:2px 2px 0 #000;}
 #loading .lhint{color:#9fe6b0; font-size:14px; font-weight:700;}
-.critters{position:fixed; left:0; right:0; bottom:5px; height:64px; z-index:5; pointer-events:none; overflow:hidden;}   /* 高度要 ≥ 最高地面生物(56)＋跳躍 5px，否則羊駝/神獸會被切頭 */
+.critters{position:fixed; left:0; right:0; bottom:5px; height:76px; z-index:5; pointer-events:none; overflow:hidden;}   /* 高度要 ≥ 最高地面生物(56)＋跳躍 5px，否則羊駝/神獸會被切頭 */
 .critter{position:absolute; bottom:0; left:0; will-change:transform;}
 .critter .cwrap, #buddy .cwrap{display:inline-block;}
 .critter.face-left .cwrap, #buddy.face-left .cwrap{transform:scaleX(-1);}
@@ -361,6 +361,14 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 .critter.myth .cwrap{animation:mythglow 1.8s ease-in-out infinite;}
 @keyframes mythglow{0%,100%{filter:drop-shadow(0 0 2px #ffe066) drop-shadow(0 0 4px #ffb53d);}50%{filter:drop-shadow(0 0 5px #fff6b0) drop-shadow(0 0 10px #ffb53d);}}
 .gcell.myth .zpic{background:radial-gradient(circle,#fff6c8 0%,#ffd86a 70%,#f5b83a 100%);}
+.lvstar{color:#e6a700; font-weight:900; letter-spacing:1px;} .lvstar i{font-style:normal; color:#c9bfa0;}
+.zsstar{font-size:15px; font-weight:800; color:#6a5a2a; margin-bottom:10px;}
+.lookrow{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px;}
+.lookbtn{display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 3px; border:3px solid #d9cfae; border-radius:8px; background:#fffaf0; font-size:12px; font-weight:800; cursor:pointer;}
+.lookbtn .zpic{align-self:stretch; height:48px; display:flex; align-items:center; justify-content:center; background:#cfe9b0; border-radius:6px;}
+.lookbtn.sel{border-color:#3aa35a; box-shadow:0 0 0 3px rgba(58,163,90,.4);}
+.lookbtn:disabled{opacity:.55; cursor:default;}
+.zsbox{max-width:94vw; padding:18px 16px;}
 .gcell.on{border-color:#3aa35a; box-shadow:0 0 0 3px rgba(58,163,90,.45);}
 .setcell .gpic{height:auto;}
 .confetti{position:fixed; top:-20px; width:12px; height:12px; z-index:401; pointer-events:none; animation:confall linear forwards;}
@@ -714,7 +722,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v44｜2026.12.24 新增 30 隻動物＋神獸、重複換動物券";
+const APP_VER = "v45｜2026.12.24 重複先升星（最多三星、每星解鎖造型），三星滿了才換券";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -747,6 +755,10 @@ store.zoo.mw = store.zoo.mw || {};
 // tk＝🎫 動物券：孵到已經有的動物換 1 張，5 張換一隻還沒有的普通動物（太一 2026-12-24）
 store.zoo.tk = store.zoo.tk || 0;
 const TK_COST=5;
+// st＝星數 0–3（重複孵到先升星，三星滿了才變券）；look＝目前穿的造型 0–3（只能選已解鎖的）
+store.zoo.st = store.zoo.st || {};
+store.zoo.look = store.zoo.look || {};
+const STAR_MAX=3;
 
 // 把舊的 "日期|單字" key 併成 "單字" key。同一個字出現在多個日期時，
 // 盒號取最高的、錯誤次數相加——寧可高估他學會的程度，也不要把練過的紀錄丟掉。
@@ -1218,8 +1230,8 @@ function spawnCritters(){ const box=document.getElementById("critters"); if(!box
   critterStops.forEach(s=>s()); critterStops=[]; box.innerHTML="";
   const ids=zooShown(); if(!ids.length) return;
   const slot=(innerWidth-70)/ids.length;
-  ids.forEach((id,i)=>{ const c=document.createElement("div"); c.className="critter"+((MONS.find(m=>m.id===id)||{}).r===3?" myth":"");
-    c.innerHTML='<div class="cwrap">'+monSVG(id)+'</div>'; box.appendChild(c);
+  ids.forEach((id,i)=>{ const c=document.createElement("div"); c.className="critter"+((MONS.find(m=>m.id===id)||{}).r===3 || lookOf(id)===3?" myth":"");
+    c.innerHTML='<div class="cwrap">'+monLook(id)+'</div>'; box.appendChild(c);
     const x=Math.min(4+i*slot+Math.random()*slot*.45, innerWidth-60);
     critterStops.push(startWander(c,{x:x})); }); }
 
@@ -1244,13 +1256,59 @@ function pickHatch(){ if(!MONS.length) return null;
   for(const x of tiers){ t-=wt(x); if(t<0){ r=x; break; } }
   const c=MONS.filter(m=>m.r===r); return c[Math.random()*c.length|0]; }
 function tkLeft(){ return MONS.filter(m=>m.r===1 && !store.zoo.owned[m.id]); }   // 券能換的（還沒有的普通動物）
+// ====== 升星造型（太一 2026-12-24 改：重複先升星、三星滿了才換券）======
+// 重複孵到同一隻 → 升一星，最多 3 星，每一星解鎖一個造型；造型用程式套在原圖上，47 隻共用、不必每隻重畫。
+const LOOKS=["原本的樣子","✨ 異色","🎉 派對帽","👑 金皇冠"];
+function starOf(id){ return Math.min(store.zoo.st[id]|0, STAR_MAX); }
+function lookOf(id){ return Math.min(store.zoo.look[id]|0, starOf(id)); }
+function starTxt(id){ const s=starOf(id); return '<span class="lvstar">'+"★".repeat(s)+'<i>'+"☆".repeat(STAR_MAX-s)+'</i></span>'; }
+function idHash(id){ let h=7; for(const c of id) h=(h*31+c.charCodeAt(0))>>>0; return h; }
+function hexHsl(c){ c=c.slice(1); if(c.length===3) c=c.replace(/./g,"$&$&");
+  const [r,g,b]=[0,2,4].map(i=>parseInt(c.substr(i,2),16)/255), mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, d=mx-mn;
+  if(!d) return [0,0,l];
+  const s=d/(1-Math.abs(2*l-1)), h=mx===r?((g-b)/d+6)%6 : mx===g?(b-r)/d+2 : (r-g)/d+4;
+  return [h*60,s,l]; }
+function hslHex(h,s,l){ const f=n=>{ const k=(n+h/30)%12, a=s*Math.min(l,1-l); return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,"0"); };
+  return "#"+f(0)+f(8)+f(4); }
+// 異色：彩色的部分轉色相；白色、灰色（綿羊、大象、無尾熊）直接染色，不然看不出差別；外框、眼睛不動
+function shinyColor(c, shift, tint){ const [h,s,l]=hexHsl(c);
+  if(l<0.2) return c;
+  if(s<0.12) return l>0.8 ? hslHex(tint,.7,.84) : hslHex(tint,.45,l);
+  return hslHex((h+shift)%360, s, l); }
+// 頭頂＝最上面那塊寬度 ≥2 的方塊（細的角、耳朵不算）；一樣高取最右邊，因為動物都面向右
+function headTop(svg){ let b=null;
+  svg.replace(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g,(_,x,y,w)=>{ x=+x; y=+y; w=+w;
+    if(w>=2 && (!b || y<b.y || (y===b.y && x>b.x))) b={x,y,w}; });
+  return b; }
+const LR=(x,y,w,h,f)=>`<rect x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" width="${w}" height="${h}" fill="${f}"/>`;
+function hatRects(cx,by){ return LR(cx-1.8,by-1,3.6,1,"#e84a7f")+LR(cx-1.3,by-2,2.6,1,"#ffd34d")+LR(cx-.8,by-3,1.6,1,"#e84a7f")+LR(cx-.6,by-4.2,1.2,1.2,"#fff27a"); }
+function crownRects(cx,by){ return LR(cx-2,by-1.3,4,1.3,"#f5c518")+LR(cx-2,by-.4,4,.4,"#c89400")
+  +[-2,-.45,1.1].map(dx=>LR(cx+dx,by-2.7,.9,1.4,"#f5c518")).join("")
+  +LR(cx-.4,by-1.1,.8,.8,"#e23b3b")+LR(cx-1.6,by-1,.5,.5,"#3fa0e8")+LR(cx+1.1,by-1,.5,.5,"#3fa0e8"); }
+const sparkle=(x,y)=>LR(x-.2,y-.7,.4,1.4,"#fff3a0")+LR(x-.7,y-.2,1.4,.4,"#fff3a0");
+const lookCache={};
+function monLook(id, look){ if(look==null) look=lookOf(id);
+  const base=monSVG(id); if(!look || !base) return base;
+  const key=id+"|"+look; if(lookCache[key]) return lookCache[key];
+  let s=base; const h=idHash(id);
+  if(look===1) s=s.replace(/fill="(#[0-9a-fA-F]{3,6})"/g,(_,c)=>`fill="${shinyColor(c,[150,200,250][h%3],[330,270,190,140,45][h%5])}"`);
+  else { const vb=s.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), t=headTop(s);
+    if(vb && t){ const W=+vb[1], H=+vb[2], cx=Math.min(Math.max(t.x+t.w/2,2),W-2), top=look===2?4.4:2.9, pad=Math.max(0,top-t.y)+.3;
+      let add=look===2?hatRects(cx,t.y):crownRects(cx,t.y);
+      if(look===3) add+=sparkle(1,1-pad+2)+sparkle(W-1,H*.45)+sparkle(1.5,H*.7);
+      // 只改 <svg> 開頭那個標籤：沒有 height 的圖不能誤改到第一個方塊的 height
+      s=s.replace(/<svg[^>]*>/,tag=>tag.replace(/viewBox="[^"]+"/,`viewBox="0 ${+(-pad).toFixed(2)} ${W} ${+(H+pad).toFixed(2)}"`)
+           .replace(/ height="(\d+)"/,(_,ht)=>` height="${Math.round(ht*(H+pad)/H)}"`)).replace("</svg>",add+"</svg>");
+      if(look===3) s=s.replace("<svg ",'<svg style="filter:drop-shadow(0 0 1px #ffd84a)" '); } }
+  return lookCache[key]=s; }
 let hatching=false;
 function hatchEgg(el, after){ const z=store.zoo; if(hatching || !(z.eggs>0)) return; hatching=true;
   // 先存檔再播動畫：中途關掉 App 也不會掉東西
   const m=pickHatch(); z.eggs--;
-  // 重複：普通動物還沒收齊就給券；收齊了券沒地方用，改給 20 金幣
-  const dup = m && z.owned[m.id] ? (tkLeft().length ? "tk" : "coin") : "";
-  if(dup==="tk") z.tk=(z.tk||0)+1;
+  // 重複：先升星（換上新造型）；三星滿了 → 普通動物還沒收齊就給券，收齊了券沒地方用，改給 20 金幣
+  const dup = m && z.owned[m.id] ? (starOf(m.id)<STAR_MAX ? "star" : tkLeft().length ? "tk" : "coin") : "";
+  if(dup==="star"){ z.st[m.id]=starOf(m.id)+1; z.look[m.id]=z.st[m.id]; }
+  else if(dup==="tk") z.tk=(z.tk||0)+1;
   else if(dup==="coin") store.coins=(store.coins||0)+20;
   else if(m){ z.owned[m.id]=1; const cur=zooShown(); if(cur.length<ZOO_MAX){ cur.push(m.id); z.show=cur; } }
   else store.coins=(store.coins||0)+10;
@@ -1259,12 +1317,13 @@ function hatchEgg(el, after){ const z=store.zoo; if(hatching || !(z.eggs>0)) ret
   // 只有蛋還在畫面上（沒換頁）才重畫那一頁；小孩這 1.2 秒內點去別頁，不要把他拉回來
   setTimeout(()=>{ hatching=false; renderHUD(); spawnCritters(); if(after && el.isConnected) after(); showHatch(m, dup); }, 1200); }
 function showHatch(m, dup){ const RN={1:"普通",2:"稀有",3:"神獸"}, nm=document.getElementById("unlockName");
-  document.getElementById("unlockTitle").textContent=dup?"🥚 又是牠！":m&&m.r===3?"🌟 神獸降臨！":"🥚 孵出來了！";
-  document.getElementById("unlockAnimal").innerHTML=m?monSVG(m.id):eggSVG("normal");
+  document.getElementById("unlockTitle").textContent=dup==="star"?"⭐ 升星了！":dup?"🥚 又是牠！":m&&m.r===3?"🌟 神獸降臨！":"🥚 孵出來了！";
+  document.getElementById("unlockAnimal").innerHTML=m?monLook(m.id):eggSVG("normal");
   if(m){ nm.innerHTML=`${esc(m.zh)}　<span class="hatchen">${esc(m.n)} 🔊</span>`;
     nm.onclick=()=>{ if(store.opt.voice) ttsSpeak(m.n); };
-    document.getElementById("unlockGear").innerHTML="★".repeat(m.r)+" "+RN[m.r]+"<br>"+
-      (dup==="tk" ? `已經有了 → 🎫 動物券 +1（${store.zoo.tk}／${TK_COST}）<br>${store.zoo.tk>=TK_COST?"夠換了！去 🐾 動物圖鑑 挑一隻":"集滿 "+TK_COST+" 張可以換一隻普通動物"}`
+    document.getElementById("unlockGear").innerHTML="【"+RN[m.r]+"】<br>"+
+      (dup==="star" ? `${starTxt(m.id)}　解鎖新造型「${LOOKS[starOf(m.id)]}」！<br>已經幫牠換上（去 🐾 動物圖鑑 可以換回來）`
+      : dup==="tk" ? `已經三星滿了 → 🎫 動物券 +1（${store.zoo.tk}／${TK_COST}）<br>${store.zoo.tk>=TK_COST?"夠換了！去 🐾 動物圖鑑 挑一隻":"集滿 "+TK_COST+" 張可以換一隻普通動物"}`
       : dup==="coin" ? "已經有了 → 💰 +20 金幣"
       : zooShown().includes(m.id)?"已經跑到首頁草地上了 🌱":"草地滿了，可以去 🐾 動物圖鑑 換牠上去");
     setTimeout(()=>{ if(store.opt.voice) ttsSpeak(m.n); }, 500); }
@@ -3140,18 +3199,18 @@ function viewZoo(){
   const cnt=r=>`${MONS.filter(m=>m.r===r && z.owned[m.id]).length}／${MONS.filter(m=>m.r===r).length}`;
   const cells=MONS.map(m=>{
     const has=!!z.owned[m.id], on=shown.includes(m.id), buy=!has && canTk && m.r===1, pick=buy && S.zooPick===m.id;
-    const pic=monSVG(m.id,{silhouette:!has}).replace(/ width="\d+"( height="\d+")?/,' height="44"');
-    return `<button class="gcell ${has?'':buy?'tkbuy':'lock'} ${on?'on':''} ${pick?'sel':''} ${has&&m.r===3?'myth':''}" data-z="${m.id}" ${has||buy?'':'disabled'}>
+    const pic=(has?monLook(m.id):monSVG(m.id,{silhouette:true})).replace(/ width="\d+"( height="\d+")?/,' height="44"');
+    return `<button class="gcell ${has?'':buy?'tkbuy':'lock'} ${on?'on':''} ${pick?'sel':''} ${has&&(m.r===3||lookOf(m.id)===3)?'myth':''}" data-z="${m.id}" ${has||buy?'':'disabled'}>
       <span class="gpic zpic">${pic}</span>
       <span class="gname">${has?esc(m.zh):'？？？'}</span>
-      <span class="gprice">${has?esc(m.n):'★'.repeat(m.r)+' '+RN[m.r]}</span>
-      <span class="gprice">${on?'🌱 在草地上':has?'點我上草地':pick?'再點一次確定換！':buy?'🎫×'+TK_COST+' 換牠':''}</span></button>`; }).join("");
+      <span class="gprice">${has?starTxt(m.id):RN[m.r]}</span>
+      <span class="gprice">${on?'🌱 在草地上':has?'點我看看':pick?'再點一次確定換！':buy?'🎫×'+TK_COST+' 換牠':''}</span></button>`; }).join("");
   elView.innerHTML=`<div class="card block">
     <div class="q-prompt">🐾 動物圖鑑（${have}／${MONS.length}）</div>
     <div class="statline">普通 ${cnt(1)}　‧　稀有 ${cnt(2)}　‧　🌟神獸 ${cnt(3)}</div>
     ${eggCardHTML()}
-    <div class="tkbar">🎫 動物券 <b>${z.tk||0}</b>／${TK_COST}　<span>${canTk?(tkLeft().length?"夠了！點一隻灰色的普通動物來換":"普通動物都收齊了"):"孵到重複的動物會變成券，"+TK_COST+" 張換一隻普通動物"}</span></div>
-    <div class="shopmsg">點一下動物：會唸英文名，同時讓牠上／下首頁草地（最多 ${ZOO_MAX} 隻）。神獸只能靠孵蛋！</div>
+    <div class="tkbar">🎫 動物券 <b>${z.tk||0}</b>／${TK_COST}　<span>${canTk?(tkLeft().length?"夠了！點一隻灰色的普通動物來換":"普通動物都收齊了"):"三星滿了再孵到牠會變成券，"+TK_COST+" 張換一隻普通動物"}</span></div>
+    <div class="shopmsg">重複孵到同一隻會升星（最多 ★★★），每一星解鎖一個新造型；三星滿了再重複才變 🎫。點動物可以換造型、上下草地（最多 ${ZOO_MAX} 隻）。神獸只能靠孵蛋！</div>
     <div class="grid">${cells}</div>
     <div class="navrow"><button class="btn btn-stone" id="home">🏠 回首頁</button></div></div>`;
   elView.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{
@@ -3163,15 +3222,35 @@ function viewZoo(){
       const cur=zooShown(); if(cur.length<ZOO_MAX){ cur.push(id); z.show=cur; }
       saveStore(); spawnCritters(); viewZoo(); showHatch(m, ""); document.getElementById("unlockTitle").textContent="🎫 用動物券換到了！"; return;
     }
-    S.zooPick=null; speak(m.n);
-    const cur=zooShown(), i=cur.indexOf(id);
-    if(i>=0){ cur.splice(i,1); }
-    else if(cur.length>=ZOO_MAX){ toast(`草地最多 ${ZOO_MAX} 隻，先讓一隻回家 🙂`,""); return; }
-    else cur.push(id);
-    z.show=cur; saveStore(); sClick(); spawnCritters(); viewZoo(); });
+    S.zooPick=null; speak(m.n); sClick(); zooSheet(id); });
   bindEggCard(viewZoo);
   document.getElementById("home").onclick=()=>{ sClick(); S.zooPick=null; viewHome(); };
 }
+
+// 點擁有的動物：看星數、換造型（沒解鎖的灰掉）、上／下草地
+function zooSheet(id){ const z=store.zoo, m=MONS.find(x=>x.id===id); if(!m) return;
+  const st=starOf(id), cur=lookOf(id), on=zooShown().includes(id);
+  const small=svg=>svg.replace(/ width="\d+"( height="\d+")?/,' height="40"');
+  const old=document.getElementById("zsheet"); if(old) old.remove();
+  const d=document.createElement("div"); d.className="umodal show"; d.id="zsheet";
+  d.innerHTML=`<div class="ubox zsbox">
+    <div class="uname" id="zsName">${esc(m.zh)}　<span class="hatchen">${esc(m.n)} 🔊</span></div>
+    <div class="uanimal">${monLook(id)}</div>
+    <div class="zsstar">${starTxt(id)}　${st<STAR_MAX?"再孵到牠一次就升星":"三星滿了！再孵到會變 🎫"}</div>
+    <div class="lookrow">${LOOKS.map((n,i)=>`<button class="lookbtn ${i===cur?'sel':''}" data-look="${i}" ${i>st?'disabled':''}>
+      <span class="zpic">${i>st?small(monSVG(id,{silhouette:true})):small(monLook(id,i))}</span><span>${i>st?'★'.repeat(i)+' 解鎖':n}</span></button>`).join("")}</div>
+    <div class="navrow"><button class="btn btn-gold" id="zsGrass">${on?'🏠 回家':'🌱 上草地'}</button><button class="btn btn-stone" id="zsClose">關閉</button></div></div>`;
+  document.body.appendChild(d);
+  const close=()=>d.remove();
+  document.getElementById("zsName").onclick=()=>speak(m.n);
+  document.getElementById("zsClose").onclick=()=>{ sClick(); close(); };
+  d.onclick=e=>{ if(e.target===d) close(); };
+  d.querySelectorAll("[data-look]").forEach(b=>b.onclick=()=>{ z.look[id]=+b.dataset.look; saveStore(); sClick(); spawnCritters(); viewZoo(); zooSheet(id); });
+  document.getElementById("zsGrass").onclick=()=>{ const c=zooShown(), i=c.indexOf(id);
+    if(i>=0) c.splice(i,1);
+    else if(c.length>=ZOO_MAX){ toast(`草地最多 ${ZOO_MAX} 隻，先讓一隻回家 🙂`,""); return; }
+    else c.push(id);
+    z.show=c; saveStore(); sClick(); spawnCritters(); close(); viewZoo(); }; }
 
 // ====== 上一頁（每一頁都有）======
 // 太一 2026-09-13：小孩常常點進某一頁就出不來，只能按「回首頁」從頭再走一次。
