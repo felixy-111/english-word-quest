@@ -1,4 +1,4 @@
-const CACHE = "ewq-v49";   // 常見 50 字精通專區。改 index.html、words.js、mons.js 或音檔就要動這行
+const CACHE = "ewq-v50";   // 新動物 30 隻＋動物券。改 index.html、words.js、mons.js 或音檔就要動這行
 const ASSETS = ["./", "index.html", "data/words.js", "data/mons.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
   // cache:"reload" 強制繞過瀏覽器 HTTP 快取。不加的話 addAll 可能撈到快取裡的
