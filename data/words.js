@@ -1004,18 +1004,18 @@ window.EN_WORDS = {
 // ─────────────────────────────────────────────────────────────────────
 // 🏆 常見 50 字精通（太一 2026-12-24）：上課帶學生用平板打字練到精通。
 // 來源：cambridge-starters/06_真題高頻字表.md 前 50 個單字（片語略過），照排名切兩課。
+// 12/25 太一指定把 hi、dad、girl、go、table 換掉，補上排名接下來的 again、draw、family、football、please。
 // 只寫字串＝沿用上面單元裡同一個字的資料（中文、圖、音檔、💎精通都共用，精通是照拼字算的）。
 // commonExtra 是單元裡沒有的字，或要特別處理的字（color 考卷印英式 colour，兩種都算對）。
 // ─────────────────────────────────────────────────────────────────────
 window.EN_WORDS.common = [
   { id:"common1", title:"第 1 課", words:["page","listen","question","example","part","look","write","name","read","like",
-    "child","play","picture","book","duck","color","live","see","apple","hi","number","dad","friend","girl","good"]},
-  { id:"common2", title:"第 2 課", words:["word","box","table","today","boy","go","love","nice","school","animal",
+    "child","play","picture","book","duck","color","live","see","apple","again","number","draw","friend","family","good"]},
+  { id:"common2", title:"第 2 課", words:["word","box","please","today","boy","football","love","nice","school","animal",
     "garden","right","tick","know","mum","tennis","answer","monster","new","put","street","zoo","great","house","photo"]}
 ];
 window.EN_WORDS.commonExtra = [
   {w:"name",  pos:"n.", zh:"名字", emoji:"📛", chunks:""},
-  {w:"hi",    pos:"interj.", zh:"嗨（打招呼）", emoji:"👋", chunks:""},
   {w:"zoo",   pos:"n.", zh:"動物園", emoji:"🦁", chunks:""},
   {w:"color", pos:"n./v.", zh:"顏色；著色（英式 colour 也算對）", emoji:"🖍️", chunks:"co-lor", alt:["colour"]}
 ];
