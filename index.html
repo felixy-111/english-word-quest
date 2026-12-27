@@ -722,7 +722,7 @@ details.patbox:not([open]) > :not(summary){display:none !important;}
 <script>
 "use strict";
 const DATA = window.EN_WORDS || {units:[]};
-const APP_VER = "v46｜2026.12.25 常見字換掉 hi、dad、girl、go、table";
+const APP_VER = "v47｜2026.12.28 青蛙、倉鼠、麒麟、玄武、鳳凰 重畫得更細";
 const LS_KEY = "ewq_state_v1";
 let store = loadStore();
 function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||{}}catch(e){return {}} }
@@ -1292,7 +1292,8 @@ function monLook(id, look){ if(look==null) look=lookOf(id);
   const key=id+"|"+look; if(lookCache[key]) return lookCache[key];
   let s=base; const h=idHash(id);
   if(look===1) s=s.replace(/fill="(#[0-9a-fA-F]{3,6})"/g,(_,c)=>`fill="${shinyColor(c,[150,200,250][h%3],[330,270,190,140,45][h%5])}"`);
-  else { const vb=s.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), t=headTop(s);
+  // 翅膀比頭高的（鳳凰）在 mons.js 用 head:[頭中心 x, 頭頂 y] 指定，不然帽子會戴到翅膀上
+  else { const hd=(MONS.find(x=>x.id===id)||{}).head, vb=s.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), t=hd?{x:hd[0]-1,y:hd[1],w:2}:headTop(s);
     if(vb && t){ const W=+vb[1], H=+vb[2], cx=Math.min(Math.max(t.x+t.w/2,2),W-2), top=look===2?4.4:2.9, pad=Math.max(0,top-t.y)+.3;
       let add=look===2?hatRects(cx,t.y):crownRects(cx,t.y);
       if(look===3) add+=sparkle(1,1-pad+2)+sparkle(W-1,H*.45)+sparkle(1.5,H*.7);
