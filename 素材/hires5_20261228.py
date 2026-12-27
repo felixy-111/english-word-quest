@@ -26,6 +26,14 @@ class C:
         for yy in range(y, y+h):
             for xx in range(x, x+w): s.put(xx, yy, c)
     def clear(s, x, y, w, h): s.rect(x, y, w, h, None)
+    def trim(s):   # 去掉最下面的空白列：腳要踩在最後一列，草地上才不會浮空
+        while s.h and all(c is None for c in s.g[-1]): s.g.pop(); s.h -= 1
+        while s.h and all(c is None for c in s.g[0]): s.g.pop(0); s.h -= 1   # 上面空白也去掉，圖才不會變小
+        return s
+    def paste(s, o):
+        for y in range(min(s.h, o.h)):
+            for x in range(min(s.w, o.w)):
+                if o.g[y][x] is not None: s.g[y][x] = o.g[y][x]
     def tint(s, x, y, w, h, c):   # 只塗已經有顏色的格子（畫條紋、花紋用）
         for yy in range(y, y+h):
             for xx in range(x, x+w):
@@ -158,7 +166,7 @@ def qilin():
     cv.rect(31, 9, 2, 1, Bl)
     return cv.svg(50)
 
-# ---------------- 玄武：大黑甲＋金邊龜甲紋、昂首、腳下水浪（12/28 太一：拿掉蛇，怕太可怕）----------------
+# ---------------- 玄武：大黑甲＋金邊龜甲紋、昂首（12/28 太一：拿掉蛇怕太可怕；水浪也拿掉）----------------
 def tortoise():
     Sh, Hx, Rm, Bd, Wv, Wl = '#24324f', '#3f5f8f', '#e0b84a', '#6f9a86', '#3a8fd8', '#bfe8ff'
     cv = C(40, 26)
@@ -177,13 +185,8 @@ def tortoise():
     # 頭：眼睛（溫和但有神）、金色眉紋、嘴
     cv.rect(35, 8, 2, 2, '#ffffff'); cv.put(36, 9, '#2b2238'); cv.rect(34, 7, 3, 1, Rm)
     cv.rect(37, 11, 2, 1, '#2a4a3a')
-    # 腳下水浪
-    cv.rect(0, 23, 40, 3, Wv)
-    for x in range(0, 40, 5): cv.rect(x, 23, 3, 1, Wl); cv.put(x+3, 22, Wl)
-    for x in (7, 10, 13, 24, 27, 30): cv.put(x, 23, '#3a4a3a')
-    # 身邊水珠
-    for x, y in ((2,9),(1,11),(37,2),(39,4)): cv.put(x, y, Wl)
-    return cv.svg(50)
+    for x in (7, 10, 13, 24, 27, 30): cv.put(x, 23, '#3a4a3a')      # 腳爪
+    return cv.trim().svg(50)
 
 # ---------------- 鳳凰：雙翅高舉、長尾羽帶眼斑、頭冠三根羽毛 ----------------
 def phoenix():

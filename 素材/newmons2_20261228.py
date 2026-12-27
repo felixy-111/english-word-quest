@@ -5,13 +5,14 @@
 import sys, os, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hires5_20261228 import C
+from hmyth_20261228 import thunderbird, nian, goldencrow, firedragon, trex   # 神獸改用 2 倍細版（12/28 太一要更細節）
 
 E, W = '#2b2238', '#ffffff'
 def eye(cv, x, y, hi=False):
     cv.put(x, y, E)
     if hi: cv.put(x, y-1, W)
 
-def out(cv): return cv.svg(int(cv.w*2.5), px=1)
+def out(cv): return cv.trim().svg(int(cv.w*2.5), px=1)
 
 # ===================== 普通 =====================
 def bird():
@@ -167,17 +168,12 @@ def seal():
     return out(cv)
 
 # ===================== 稀有 =====================
-def sea(cv):    # 水裡的動物下面墊一條水浪，在草地上才不奇怪
-    cv.rect(0, cv.h-2, cv.w, 2, '#3a8fd8')
-    for x in range(0, cv.w, 4): cv.rect(x, cv.h-2, 2, 1, '#bfe8ff')
-
 def dolphin():
     B, Bl = '#5aa8e8', '#dff0ff'
     cv = C(18, 13)
     cv.poly([(4,6),(1,3),(0,5),(1.5,7),(0,9),(2,8.5),(4,8)], B)
     cv.ell(9, 6.5, 6.5, 3, B); cv.ell(10, 8, 4.5, 1.3, Bl); cv.rect(15, 6, 3, 2, B); cv.rect(15, 7, 3, 1, Bl)
     cv.poly([(8,4),(10,1),(11,4)], B); eye(cv, 13, 5, hi=True); cv.put(14, 7, '#ff9ab8')
-    sea(cv)
     return out(cv)
 
 def whale():
@@ -188,7 +184,6 @@ def whale():
     for x in (10, 12, 14, 16): cv.put(x, 9, B)
     eye(cv, 15, 6, hi=True); cv.put(16, 8, '#ff9ab8')
     cv.put(12, 2, Sp); cv.put(11, 1, Sp); cv.put(13, 1, Sp); cv.put(10, 0, Sp); cv.put(14, 0, Sp)
-    sea(cv)
     return out(cv)
 
 def shark():
@@ -200,7 +195,6 @@ def shark():
     eye(cv, 15, 5, hi=True)
     for x in (14, 16): cv.put(x, 7, '#6a809a')
     cv.put(15, 7, W); cv.put(17, 7, W)
-    sea(cv)
     return out(cv)
 
 def octopus():
@@ -298,7 +292,6 @@ def swan():
     cv.ell(6, 10, 5.5, 2.8, Wh); cv.poly([(2,9),(5,5),(8,9)], Gr)
     cv.line([(10,9),(9.5,6),(10.5,3.5),(10,2)], .55, Wh); cv.ell(11, 2, 1.8, 1.4, Wh)
     cv.rect(12, 2, 2, 1, O); cv.put(12, 1, E); eye(cv, 11, 1)
-    sea(cv)
     return out(cv)
 
 def sloth():
@@ -347,70 +340,6 @@ def icedragon():
     for x in (6, 9, 12): cv.put(x, 7, Cr)
     return out(cv)
 
-def thunderbird():
-    P, Pd, Y, Wh = '#5a4ad8', '#3a2aa8', '#ffe040', '#ffffff'
-    cv = C(20, 16)
-    cv.poly([(9,9),(0,1),(1,5),(0,6),(3,8),(2,10),(9,12)], Pd)
-    cv.poly([(11,9),(20,1),(19,5),(20,6),(17,8),(18,10),(11,12)], Pd)
-    for pts in (((2,3),(4,5),(3,6),(6,8)), ((18,3),(16,5),(17,6),(14,8))):
-        for (x, y) in pts: cv.put(x, y, Y)
-    cv.ell(10, 9.5, 2.8, 4.2, P); cv.ell(10.5, 4, 2.2, 2, P); cv.rect(12, 4, 2, 1, Y); cv.put(13, 5, Y)
-    cv.put(10, 1, Y); cv.put(9, 0, Y); cv.put(11, 2, Y)
-    cv.put(11, 3, Wh); cv.put(11, 4, E); cv.rect(9, 13, 3, 1, '#7a6af0')
-    cv.put(9, 14, Y); cv.put(11, 14, Y); cv.put(8, 15, Y); cv.put(12, 15, Y)
-    return out(cv)
-
-def pixiu():
-    Gd, Gl, R, Dk = '#f5c518', '#ffe58a', '#e23b3b', '#8a5a10'
-    cv = C(20, 16)
-    cv.poly([(3,8),(0,5),(1,9),(0,11),(4,10)], R)
-    cv.poly([(7,6),(5,2),(8,3),(9,1),(10,5)], Gl)                         # 小翅膀
-    cv.ell(9, 9, 6, 3.2, Gd); cv.ell(10, 10.5, 4, 1.4, Gl)
-    cv.ell(15, 6, 3.4, 3.2, Gd); cv.ell(13, 5, 2, 2.8, R); cv.put(12, 3, R); cv.put(12, 8, R)   # 紅鬃毛
-    cv.rect(17, 6, 3, 2, Gd); cv.put(19, 6, Dk); cv.rect(17, 8, 3, 1, Dk)
-    cv.put(16, 1, Gl); cv.put(16, 2, Gl); cv.put(17, 0, Gl)               # 獨角
-    cv.put(16, 4, W); cv.put(16, 5, E)
-    for x in (5, 7, 12, 14): cv.rect(x, 12, 1, 4, Gd)
-    cv.ell(18, 14, 2, 2, '#ffd84a'); cv.put(18, 14, Dk); cv.put(17, 14, '#c89400')   # 銅錢
-    return out(cv)
-
-def nian():
-    R, Rd, Gd, Wh, Gn = '#e23b3b', '#b82a2a', '#f5c518', '#ffffff', '#3fb85a'
-    cv = C(20, 16)
-    cv.poly([(3,8),(0,6),(0,10),(3,11)], Wh)
-    cv.ell(8, 10, 5.5, 3, R); cv.rect(4, 12, 9, 1, Gd)
-    for x in (4, 6, 10, 12): cv.rect(x, 12, 1, 4, Rd)
-    cv.ell(14.5, 6.5, 5, 5, R)                                            # 大頭（舞獅風）
-    cv.ell(10.5, 6.5, 1.6, 4.4, Wh)                                       # 白鬃毛
-    cv.rect(11, 2, 8, 1, Gd); cv.put(15, 0, Gd); cv.put(15, 1, Gd)        # 金邊＋角
-    cv.ell(13.5, 5, 1.6, 1.5, Wh); cv.ell(17, 5, 1.6, 1.5, Wh); cv.put(14, 5, E); cv.put(17, 5, E)
-    cv.rect(13, 8, 6, 2, Rd); cv.rect(13, 9, 6, 1, Wh); cv.put(19, 7, Gn); cv.put(12, 3, Gn)
-    cv.put(16, 7, Gd)
-    return out(cv)
-
-def ninecolordeer():
-    Wh, Ant = '#fbf8f0', '#f5c518'
-    cv = C(20, 16)
-    cv.poly([(4,7),(2,6),(3,8)], Wh)
-    cv.ell(9, 8, 5.5, 2.8, Wh); cv.poly([(12,7),(14,3),(16,3),(15,8)], Wh); cv.ell(16, 3.5, 2.2, 1.6, Wh); cv.rect(17, 3, 2, 2, Wh)
-    for x, y, c in ((6,7,'#e23b3b'),(8,6,'#ff8a2a'),(10,7,'#ffd23f'),(7,9,'#3fb85a'),(9,9,'#3fc0e0'),(11,9,'#2f6fe8'),(13,6,'#9a4ad8'),(5,9,'#ff7ab8'),(12,8,'#a8e04a')):
-        cv.put(x, y, c)
-    cv.line([(15,2),(14,0)], .3, Ant); cv.put(13, 0, Ant); cv.line([(16.5,2),(17.5,0)], .3, Ant); cv.put(18, 1, Ant)
-    eye(cv, 17, 3); cv.put(18, 5, '#ff9ab8')
-    for x in (5, 7, 11, 13): cv.rect(x, 10, 1, 6, '#e8e0d0'); cv.put(x, 15, '#c8a878')
-    return out(cv)
-
-def goldencrow():
-    Sun, Sl, Gd, Go, Rd = '#ff7a3a', '#ffb05a', '#ffcc33', '#e8a020', '#c0302a'
-    cv = C(18, 16)
-    cv.ell(9, 7, 7.5, 7, Sl); cv.ell(9, 7, 6, 5.6, Sun)                 # 太陽
-    cv.poly([(5,7),(1,4),(2,7),(1,9),(5,9)], Go)
-    cv.ell(8.5, 8, 4, 2.8, Gd); cv.ell(7.5, 7.5, 2.6, 1.6, Go)
-    cv.ell(12.5, 4.8, 2.2, 2, Gd); cv.rect(14, 4, 3, 1, Rd); cv.put(14, 5, Rd)
-    cv.put(13, 4, E); cv.put(12, 3, W)
-    for x in (7, 9, 11): cv.rect(x, 11, 1, 4, Go); cv.put(x-1, 15, Go); cv.put(x+1, 15, Go)   # 三隻腳
-    return out(cv)
-
 NEW = [
  # id, 英文名, 中文, 稀有度, 函式
  ('bird','bird','小鳥',1,bird), ('fish','fish','金魚',1,fish), ('jellyfish','jellyfish','水母',1,jellyfish),
@@ -426,8 +355,8 @@ NEW = [
  ('swan','swan','天鵝',2,swan), ('sloth','sloth','樹懶',2,sloth), ('walrus','walrus','海象',2,walrus),
  ('seahorse','seahorse','海馬',2,seahorse),
  ('icedragon','ice dragon','冰龍',3,icedragon), ('thunderbird','thunderbird','雷鳥',3,thunderbird),
- ('pixiu','pixiu','貔貅',3,pixiu), ('nian','nian','年獸',3,nian),
- ('ninecolordeer','nine-colored deer','九色鹿',3,ninecolordeer), ('goldencrow','golden crow','金烏',3,goldencrow),
+ ('firedragon','fire dragon','火龍',3,firedragon), ('nian','nian','年獸',3,nian),
+ ('trex','T. rex','暴龍',3,trex), ('goldencrow','golden crow','金烏',3,goldencrow),
 ]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -443,10 +372,9 @@ if __name__ == '__main__':
         print('ok', len(items))
     else:
         s = open(MONS, encoding='utf-8').read()
-        assert "id:'bird'" not in s, 'already applied'
-        ent = "".join("    { id:'%s', n:'%s', zh:'%s', r:%d,\n      svg:'%s' },\n" % (i, n, zh, r, v) for i, n, zh, r, v in items)
-        mark = "\n  ];\n"
-        k = s.index(mark)
-        s = s[:k] + ",\n    /* 2026-12-28 新增 38 隻（普通 16、稀有 16、神獸 6），由 素材/newmons2_20261228.py 產生，格數跟原本一樣。 */\n" + ent.rstrip(",\n") + s[k:]
+        ent = "".join("    { id:'%s', n:'%s', zh:'%s', r:%d,\n      svg:'%s' },\n" % (i, n, zh, r, v) for i, n, zh, r, v in items).rstrip(",\n")
+        head = "    /* 2026-12-28 新增 38 隻"
+        k0 = s.index(head); k0 = s.index("\n", k0) + 1; k1 = s.index("\n  ];\n")
+        s = s[:k0] + ent + s[k1:]          # 重跑會整段覆蓋，不會重複插入
         open(MONS, 'w', encoding='utf-8').write(s)
         print('applied', len(items))
