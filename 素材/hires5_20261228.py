@@ -25,6 +25,11 @@ class C:
     def rect(s, x, y, w, h, c):
         for yy in range(y, y+h):
             for xx in range(x, x+w): s.put(xx, yy, c)
+    def clear(s, x, y, w, h): s.rect(x, y, w, h, None)
+    def tint(s, x, y, w, h, c):   # 只塗已經有顏色的格子（畫條紋、花紋用）
+        for yy in range(y, y+h):
+            for xx in range(x, x+w):
+                if 0 <= xx < s.w and 0 <= yy < s.h and s.g[yy][xx] is not None: s.g[yy][xx] = c
     def line(s, pts, r, c):   # 粗線：沿路徑放圓點
         for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
             n = int(max(abs(x2-x1), abs(y2-y1))*3)+1
@@ -42,7 +47,8 @@ class C:
                     if not (0 <= nx < s.w and 0 <= ny < s.h) or s.g[ny][nx] is None:
                         out[y][x] = dark(c); break
         s.g = out
-    def svg(s, width):
+    def svg(s, width, px=None):
+        PX_ = px or PX
         rs = []
         for y, row in enumerate(s.g):
             x = 0
@@ -51,9 +57,9 @@ class C:
                 if c is None: x += 1; continue
                 x2 = x
                 while x2 < s.w and row[x2] == c: x2 += 1
-                rs.append(f'<rect x="{fmt(x*PX)}" y="{fmt(y*PX)}" width="{fmt((x2-x)*PX)}" height="{fmt(PX)}" fill="{c}"/>')
+                rs.append(f'<rect x="{fmt(x*PX_)}" y="{fmt(y*PX_)}" width="{fmt((x2-x)*PX_)}" height="{fmt(PX_)}" fill="{c}"/>')
                 x = x2
-        return (f'<svg class="hop" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {fmt(s.w*PX)} {fmt(s.h*PX)}" '
+        return (f'<svg class="hop" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {fmt(s.w*PX_)} {fmt(s.h*PX_)}" '
                 f'width="{width}" shape-rendering="crispEdges">' + "".join(rs) + '</svg>')
 
 def fmt(v): return ('%g' % round(v, 2))
@@ -152,35 +158,31 @@ def qilin():
     cv.rect(31, 9, 2, 1, Bl)
     return cv.svg(50)
 
-# ---------------- 玄武：大黑甲＋金邊龜甲紋、蛇纏身抬頭吐信 ----------------
+# ---------------- 玄武：大黑甲＋金邊龜甲紋、昂首、腳下水浪（12/28 太一：拿掉蛇，怕太可怕）----------------
 def tortoise():
-    Sh, Hx, Rm, Bd, Sn, SnB = '#24324f', '#3f5f8f', '#e0b84a', '#6f8f76', '#2fb38a', '#a8f0c8'
+    Sh, Hx, Rm, Bd, Wv, Wl = '#24324f', '#3f5f8f', '#e0b84a', '#6f9a86', '#3a8fd8', '#bfe8ff'
     cv = C(40, 26)
-    cv.ell(9, 21.5, 3.2, 3.5, Bd); cv.ell(27, 21.5, 3.2, 3.5, Bd)    # 腿
-    cv.rect(6, 23, 7, 3, Bd); cv.rect(24, 23, 7, 3, Bd)
-    cv.poly([(29,16),(34,12),(39,13),(39,18),(33,19)], Bd)           # 脖子＋頭
-    cv.ell(18, 16, 14, 8.5, Sh)                                       # 龜殼
-    cv.rect(4, 16, 29, 4, Sh)
+    cv.ell(10, 20.5, 3.4, 3.5, Bd); cv.ell(27, 20.5, 3.4, 3.5, Bd)    # 腿
+    cv.poly([(29,15),(31.5,9),(35,5.5),(39.8,6.5),(39.8,12),(35,13),(33,17)], Bd)   # 昂起的脖子＋頭
+    cv.poly([(6,16),(1,17.5),(1,19),(6,19)], Bd)                      # 尾巴
+    cv.ell(18, 15, 14, 9, Sh)                                         # 龜殼
+    cv.rect(4, 15, 29, 4, Sh)
     cv.outline()
-    cv.rect(4, 19, 29, 1, Rm); cv.rect(5, 20, 27, 1, '#9a7a2a')       # 金邊
-    # 龜甲六角紋
-    for cx, cy in ((11,13),(18,10.5),(25,13),(14.5,16.5),(21.5,16.5)):
+    cv.rect(4, 18, 29, 1, Rm); cv.rect(5, 19, 27, 1, '#9a7a2a')       # 金邊
+    for cx, cy in ((11,12),(18,9.5),(25,12),(14.5,15.5),(21.5,15.5)):
         h=[(cx-2.8,cy),(cx-1.4,cy-2.4),(cx+1.4,cy-2.4),(cx+2.8,cy),(cx+1.4,cy+2.4),(cx-1.4,cy+2.4)]
         cv.poly(h, Hx); cv.poly([(x*.62+cx*.38, y*.62+cy*.38) for x, y in h], '#2e4570')
         cv.put(cx-1, cy-2, '#8fb6ec')
-    for x in range(8, 30, 2): cv.put(x, 8 if 14 < x < 22 else 10, '#5a7fb8')
-    # 頭：眼睛、嘴
-    cv.rect(35, 14, 2, 2, '#ffffff'); cv.put(36, 15, '#c0302a'); cv.rect(37, 17, 2, 1, '#2a3a2a')
-    # 蛇：從殼後面繞上來，在殼上方抬頭
-    path = [(3,20),(1,15),(3,10),(8,7),(14,5),(20,4.5),(25,5),(28,3.5),(29,1.5)]
-    cv.line(path, 1.4, Sn)
-    for i, (x, y) in enumerate(path[2:-1]):
-        cv.put(x, y+1, SnB)
-    cv.ell(31, 2.2, 2.6, 1.8, Sn)                                     # 蛇頭
-    cv.put(31, 1, '#ffd84a'); cv.put(32, 1, '#c0302a')                # 蛇眼
-    cv.line([(33.5,2.6),(35.5,2.6)], .3, '#e23b3b'); cv.put(36, 2, '#e23b3b'); cv.put(36, 3, '#e23b3b')   # 蛇信
-    # 腳爪
-    for x in (6, 9, 12, 24, 27, 30): cv.put(x, 25, '#3a4a3a')
+    cv.rect(16, 6, 4, 1, Rm); cv.put(18, 5, Rm)                       # 殼頂金飾
+    # 頭：眼睛（溫和但有神）、金色眉紋、嘴
+    cv.rect(35, 8, 2, 2, '#ffffff'); cv.put(36, 9, '#2b2238'); cv.rect(34, 7, 3, 1, Rm)
+    cv.rect(37, 11, 2, 1, '#2a4a3a')
+    # 腳下水浪
+    cv.rect(0, 23, 40, 3, Wv)
+    for x in range(0, 40, 5): cv.rect(x, 23, 3, 1, Wl); cv.put(x+3, 22, Wl)
+    for x in (7, 10, 13, 24, 27, 30): cv.put(x, 23, '#3a4a3a')
+    # 身邊水珠
+    for x, y in ((2,9),(1,11),(37,2),(39,4)): cv.put(x, y, Wl)
     return cv.svg(50)
 
 # ---------------- 鳳凰：雙翅高舉、長尾羽帶眼斑、頭冠三根羽毛 ----------------
